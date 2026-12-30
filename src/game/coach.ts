@@ -18,6 +18,11 @@ export function getZoneShares(): Record<PaceZone, number> {
   return shares;
 }
 
+// Percent of the run spent in full rhythm
+export function getRhythmPercent() {
+  return Math.round((effort.secondsInRhythm / runState.getElapsed()) * 100);
+}
+
 // One tip based on how the run went and what kind of run it was
 export function getFinishTip() {
   const shares = getZoneShares();
@@ -28,13 +33,16 @@ export function getFinishTip() {
   if (exhaustions >= 2) {
     return hasHills
       ? `You ran out of breath ${exhaustions} times. On climbs, walk before you have to.`
-      : `You ran out of breath ${exhaustions} times. Starting slower usually gets you to the finish sooner.`;
+      : `You ran out of breath ${exhaustions} times. Every stop costs more time than going fast wins.`;
   }
   if (exhaustions === 1) {
     return "You ran out of breath once. Ease off before your energy runs out and you'll keep running.";
   }
   if (waitingShare > 0.08) {
     return "You waited at a lot of red lights. Easing off as you get close saves time and energy.";
+  }
+  if (getRhythmPercent() < 25 && shares.walk < 0.25) {
+    return "Hold one pace a little longer to find your rhythm. It saves energy, so you can go faster for longer.";
   }
   if (shares.fast > 0.3) {
     return "Going fast is fun, but most runs should feel easy. That's how your body gets fitter.";

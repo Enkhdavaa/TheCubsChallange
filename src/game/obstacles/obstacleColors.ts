@@ -1,6 +1,6 @@
 import { ObstacleKind } from "./interfaces.ts";
 
-// Kept in sync with the legend badges in game.css
+// For the arrows announcing an item, and the bits flying off a setback
 export const OBSTACLE_COLORS: Record<
   ObstacleKind,
   { background: string; border: string }

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { textureLoader } from "../helper/textures.ts";
 import { GROUND_Y } from "../positions.ts";
 import { preloadTexture } from "../scene.ts";
+import { SETBACK_ENERGY } from "./itemEnergy.ts";
 import { SpriteObstacle } from "./spriteObstacle.ts";
 
 // Pixel art SVGs at their real pixel size, cropped to the art.
@@ -31,17 +32,19 @@ const textures = new Map(
 
 // A picture hazard lying on the road
 export class RoadObstracle extends SpriteObstacle {
-  constructor(name: string, startX: number) {
+  constructor(name: string, centerX: number) {
     const { width, height } = ROAD_ICONS[name];
 
     super({
       name,
       kind: "hazard",
+      energy: SETBACK_ENERGY,
       texture: textures.get(name)!,
       width,
       height,
-      startX,
+      centerX,
       bottomY: GROUND_Y,
+      liesOnRoad: true,
       hitboxScale: { x: 0.8, y: 0.85 },
     });
   }

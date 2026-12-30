@@ -4,6 +4,10 @@ import { LoadBackground, showScenery } from "./background/background.ts";
 import { FinishLine } from "./decoration/finishLine.ts";
 import { HillSigns, TrafficLights } from "./decoration/courseMarkers.ts";
 import { Landmarks } from "./decoration/landmarks.ts";
+import { Crowd } from "./decoration/crowd.ts";
+import { atmosphere } from "./background/atmosphere.ts";
+import { effects } from "./effects/effects.ts";
+import { sound } from "./sound.ts";
 import { ObstacleManager } from "./obstacles/obstracleManager.ts";
 import { Spawner } from "./obstacles/spawner.ts";
 import { addFrameCallback, getDeltaTime } from "./helper/frameCallback.ts";
@@ -11,14 +15,28 @@ import { course, getHillEnergy, getHillSpeedFactor, Stretch } from "./course.ts"
 import { runState } from "./runState.ts";
 import { effort } from "./effort.ts";
 import { getSelectedLevel, onLevelChange } from "./levels.ts";
+import { Ghost } from "./ghost.ts";
+import { recordGoals } from "./goals.ts";
+import { leaderboard } from "./leaderboard.ts";
+import { LeaderboardPanel } from "./leaderboardPanel.ts";
 import { recordFinish } from "./personalBest.ts";
+import { SETTINGS } from "./settings.ts";
 import { Hud } from "./hud.ts";
 
 MainCharacterStart();
 LoadBackground(getSelectedLevel().scenery);
 
 const hud = new Hud();
+const leaderboardPanel = new LeaderboardPanel();
 const finishLine = new FinishLine();
+const crowd = new Crowd();
+const ghost = new Ghost();
+// World units before the finish where the crowd starts to cheer
+const cheerDistance = 14;
+let hasCrowdCheered = false;
+// Share of the run after which leftover energy is best spent
+const lastStretch = 0.88;
+let isLastStretch = false;
 const trafficLights = new TrafficLights();
 const hillSigns = new HillSigns();
 const landmarks = new Landmarks((message) => hud.say(message));
@@ -27,17 +45,60 @@ landmarks.reset(getSelectedLevel());
 // Each item's tip shows once per run, the first time it comes up
 const tipsShown = new Set<string>();
 const obstracleManager = new ObstacleManager((obstacle) => {
+  effects.collect(obstacle);
+  if (obstacle.kind === "pickup") {
+    sound.pickup();
+  } else {
+    sound.hit();
+  }
+  hud.showGain(obstacle.energy, obstacle.name, obstacle.kind);
   if (!tipsShown.has(obstacle.name)) {
     tipsShown.add(obstacle.name);
     hud.showTip(obstacle.name, obstacle.kind);
   }
 });
-const spawner = new Spawner(obstracleManager);
+const spawner = new Spawner(
+  obstracleManager,
+  () => hud.say("Gold is high up: hold to jump!", 3),
+);
 
-effort.onChange(() => mainCharacter.setPace(effort.zone));
+effort.onChange((event) => {
+  mainCharacter.setPace(
+    effort.zone,
+    effort.isExhausted,
+    effort.isCatchingBreath,
+  );
+  if (event === "exhausted") {
+    sound.exhausted();
+  } else if (event === "recovered") {
+    sound.recovered();
+  } else if (event === "rhythm") {
+    sound.rhythm();
+  } else if (event === "zone" && runState.getElapsed() > 0) {
+    // Not for the pace every run starts with
+    sound.pace(effort.zone);
+  }
+});
+
+mainCharacter.onAction((action) => {
+  if (action === "step") {
+    sound.step();
+    effects.dust(2);
+    if (effort.isInRhythm()) {
+      effects.sparkSteps();
+    }
+  } else if (action === "jump") {
+    sound.jump();
+    effects.dust(6, 1.4);
+  } else {
+    sound.land();
+    effects.dust(8, 1.8);
+  }
+});
 
 // The start screen previews the scenery of the run being picked
 onLevelChange((level) => {
+  sound.select();
   showScenery(level.scenery);
   landmarks.reset(level);
   hud.showLevel(level);
@@ -48,6 +109,10 @@ let currentStretch: Stretch | null = null;
 
 runState.onPhaseChange((phase) => {
   if (phase === "running") {
+    sound.start();
+    effects.clear();
+    hasCrowdCheered = false;
+    isLastStretch = false;
     obstracleManager.clear();
     spawner.reset();
     trafficLights.reset();
@@ -59,14 +124,37 @@ runState.onPhaseChange((phase) => {
     effort.reset();
     mainCharacter.start(effort.zone);
     hud.startRun();
+    ghost.start();
+    leaderboard.startRun(course.level);
+    if (ghost.getProgress() !== null) {
+      hud.say("Racing my earlier self!");
+    }
   } else if (phase === "finished") {
     obstracleManager.clear();
+    mainCharacter.celebrate();
+    effects.celebrate();
+    sound.finish();
+    ghost.finish();
+    const seconds = Math.round(runState.getRaceSeconds());
+    // Goals first: they look at what was earned before this run
+    const goals = recordGoals(course.level, seconds);
+    sound.stars(goals.newlyEarned.size);
+    hud.showResult(recordFinish(course.level.id, seconds), goals);
+    leaderboard.finishRun(course.level, {
+      seconds: runState.getElapsed(),
+      distances: ghost.getRecording(),
+      pickups: runState.pickups,
+    }).then((standing) => {
+      if (standing?.mine) {
+        hud.showRank(standing.mine, standing.total);
+      }
+    });
+  } else {
+    effects.clear();
     mainCharacter.stop();
-    hud.showResult(
-      recordFinish(course.level.id, Math.round(runState.getRaceSeconds())),
-    );
   }
   hud.showPhase(phase);
+  leaderboardPanel.updateButtons();
 });
 hud.showPhase(runState.phase);
 
@@ -79,6 +167,11 @@ function updateCourse(deltaTime: number) {
   mainCharacter.setWaiting(isWaiting);
   if (isWaiting !== wasWaiting) {
     wasWaiting = isWaiting;
+    if (isWaiting) {
+      sound.redLight();
+    } else {
+      sound.greenLight();
+    }
     hud.say(isWaiting ? "Red light: catching my breath" : "Green! Off we go");
   }
 
@@ -94,6 +187,16 @@ function updateCourse(deltaTime: number) {
     }
   }
 
+  if (!hasCrowdCheered && runState.getRemainingUnits() < cheerDistance) {
+    hasCrowdCheered = true;
+    sound.cheer();
+  }
+
+  if (!isLastStretch && runState.getProgress() > lastStretch) {
+    isLastStretch = true;
+    hud.say("Last stretch: use what's left!", 3);
+  }
+
   effort.update(deltaTime, isWaiting, getHillEnergy(grade));
   runState.update(deltaTime, mainCharacter.getWorldSpeed(), stopUnits);
 }
@@ -102,11 +205,23 @@ addFrameCallback(() => {
   if (runState.phase === "running") {
     updateCourse(getDeltaTime());
   }
+  atmosphere.update();
+  ghost.update();
+  const secondsBehind = ghost.getSecondsBehind();
+  hud.showGhost(
+    ghost.getProgress(),
+    // In race time, like the clock
+    secondsBehind === null
+      ? null
+      : secondsBehind * SETTINGS.TIME_SCALE * course.level.timeScale,
+  );
   obstracleManager.updateObstacles();
   spawner.update();
   trafficLights.update();
   hillSigns.update();
   landmarks.update();
+  crowd.update();
   finishLine.update();
+  effects.update();
   hud.update();
 });

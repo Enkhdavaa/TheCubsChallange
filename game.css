@@ -2,6 +2,11 @@ html {
   touch-action: none;
 }
 
+/* Also for elements given another display below */
+[hidden] {
+  display: none !important;
+}
+
 body {
   padding: 0;
   margin: 0;
@@ -58,6 +63,12 @@ canvas {
   -webkit-user-select: none;
 }
 
+/* A phone held upright: sky above the road, pace buttons below it. Set from
+   script; --controls is TALL_CONTROLS_SHARE in settings.ts */
+.game.is-tall {
+  --controls: 24%;
+}
+
 /* Text scales with the game's height; cqh only measures .game from inside it */
 .hud,
 .overlay {
@@ -108,6 +119,8 @@ canvas {
   align-items: start;
   gap: 1em;
   padding: 0.8em 1em;
+  /* Room for the sound button in the corner */
+  padding-right: 3.4em;
 }
 
 .hud-label {
@@ -176,6 +189,7 @@ canvas {
 
 /* Bars drawn as segments, like an old game's health bar */
 .meter {
+  position: relative;
   height: 0.7em;
   background: rgba(16, 19, 28, 0.6);
   border: 2px solid var(--ink);
@@ -229,6 +243,125 @@ canvas {
   }
   50% {
     transform: translateX(4px);
+  }
+}
+
+/* On every screen, above the cards */
+.corner-button {
+  position: absolute;
+  z-index: 1;
+  top: 0.8em;
+  right: 0.8em;
+  display: grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  padding: 0;
+  border: 2px solid var(--ink);
+  background: #495057;
+  box-shadow: var(--bevel);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: clamp(13px, 3.7cqh, 28px);
+  line-height: 1;
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* Easier to tap on small screens than the button looks */
+.corner-button::after {
+  content: "";
+  position: absolute;
+  inset: -0.6em;
+}
+
+.corner-button svg {
+  width: 1.2em;
+  fill: currentColor;
+}
+
+#sound-button[aria-pressed="false"] {
+  color: #ced4da;
+  opacity: 0.8;
+}
+
+#sound-button[aria-pressed="false"] .sound-on,
+#sound-button[aria-pressed="true"] .sound-off {
+  display: none;
+}
+
+/* Below the sound button, on the start screen */
+.help-button {
+  top: 5.6em;
+}
+
+.leaderboard-button {
+  top: 3.2em;
+  color: var(--highlight);
+}
+
+/* The best run on this course: how far it was, and the gap to it */
+.ghost-gap {
+  float: right;
+  color: #8ce99a;
+}
+
+.ghost-gap.is-behind {
+  color: #ffa8a8;
+}
+
+.ghost-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--ghost, 0) * 100%);
+  width: 3px;
+  margin-left: -3px;
+  background: #ffffff;
+}
+
+/* Energy won or lost, floating up beside the runner */
+.energy-gain {
+  position: absolute;
+  margin-left: 2.2em;
+  font-size: 1.3em;
+  text-shadow:
+    2px 0 var(--ink),
+    -2px 0 var(--ink),
+    0 2px var(--ink),
+    0 -2px var(--ink);
+  opacity: 0;
+}
+
+.energy-gain small {
+  font-size: 0.7em;
+}
+
+.energy-gain {
+  white-space: nowrap;
+}
+
+.energy-gain.is-up {
+  color: #8ce99a;
+  animation: float-up 0.9s steps(12);
+}
+
+.energy-gain.is-down {
+  color: #ff8787;
+  animation: float-up 0.9s steps(12);
+}
+
+@keyframes float-up {
+  from {
+    opacity: 1;
+    transform: translateY(1.6em);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-0.4em);
   }
 }
 
@@ -292,6 +425,7 @@ canvas {
 }
 
 .pace-button {
+  position: relative;
   display: flex;
   justify-content: space-between;
   gap: 0.6em;
@@ -304,6 +438,28 @@ canvas {
   font: inherit;
   opacity: 0.55;
   cursor: pointer;
+}
+
+/* Fills while the same pace is held; see --rhythm in hud.ts */
+.pace-button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--highlight);
+  transform: scaleX(var(--rhythm, 0));
+  transform-origin: left;
+}
+
+/* In rhythm: gold around the pace and the energy it saves */
+.is-in-rhythm .pace-button[aria-pressed="true"] {
+  border-color: var(--highlight);
+}
+
+.is-in-rhythm .hud-energy > .hud-label {
+  color: var(--highlight);
 }
 
 .pace-time {
@@ -321,6 +477,13 @@ canvas {
 .pace-button:disabled {
   opacity: 0.2;
   cursor: default;
+}
+
+/* Short screens: the goals need the room more than the background fact */
+@container (max-height: 420px) {
+  .context {
+    display: none;
+  }
 }
 
 /* Short screens (phones): keep the panel clear of the speech bubble below */
@@ -442,9 +605,10 @@ canvas {
   animation: card-in 0.3s steps(3) both;
 }
 
-/* Let the runner reach the arch before the results appear */
+/* Leave time to see the runner break the tape. Shorter than continueDelay
+   in runState.ts, so a tap can't skip results that aren't up yet */
 #finish-card {
-  animation-delay: 0.6s;
+  animation-delay: 1.7s;
 }
 
 @keyframes card-in {
@@ -465,6 +629,15 @@ canvas {
 
 .card p {
   margin: 0 0 0.7em;
+}
+
+#finish-card p,
+#finish-card .goals {
+  margin-bottom: 0.3em;
+}
+
+#finish-card .finish-actions .cta {
+  margin: 0;
 }
 
 /* Choose a run: one button per level */
@@ -493,6 +666,174 @@ canvas {
   box-shadow:
     var(--bevel),
     0 0 0 2px #ffffff;
+}
+
+/* A pixel star, gold once earned */
+.star {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  background: #6c757d;
+  -webkit-mask: var(--star) center / contain no-repeat;
+  mask: var(--star) center / contain no-repeat;
+  --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h1v1H4zM3 1h3v2H3zM0 3h9v1H0zM1 4h7v1H1zM2 5h5v2H2zM1 7h3v1H1zM5 7h3v1H5zM1 8h1v1H1zM7 8h1v1H7z'/%3E%3C/svg%3E");
+}
+
+.star.is-earned {
+  background: var(--highlight);
+}
+
+.level-stars {
+  margin-left: 0.4em;
+  white-space: nowrap;
+}
+
+.level-stars .star {
+  width: 0.55em;
+  height: 0.55em;
+  background: #adb5bd;
+}
+
+.level-stars .star.is-earned {
+  background: var(--highlight);
+}
+
+.level-button[aria-pressed="true"] .star {
+  background: rgba(16, 19, 28, 0.25);
+}
+
+.level-button[aria-pressed="true"] .star.is-earned {
+  background: #c2410c;
+}
+
+.goals {
+  display: grid;
+  justify-content: center;
+  gap: 0.2em;
+  margin: 0 0 0.6em;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.goals .star {
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.4em;
+}
+
+/* Side by side on the results, where the stars pop in one by one */
+.finish-goals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1em;
+  font-size: 0.9em;
+}
+
+.finish-goals li:not(.is-met) {
+  opacity: 0.6;
+}
+
+.finish-goals .is-new .star {
+  animation: star-in 0.4s steps(5) both;
+  animation-delay: calc(2.1s + var(--order) * 0.25s);
+}
+
+@keyframes star-in {
+  from {
+    background: #6c757d;
+    transform: scale(0.4);
+  }
+  60% {
+    background: #ffffff;
+    transform: scale(1.8);
+  }
+}
+
+/* Outfits: a portrait per button, dark until unlocked */
+.wardrobe {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+  margin-bottom: 0.6em;
+}
+
+.outfits {
+  display: flex;
+  gap: 0.25em;
+  pointer-events: auto;
+}
+
+.outfit-button {
+  position: relative;
+  width: 2.2em;
+  height: 2.2em;
+  padding: 0;
+  border: 2px solid var(--ink);
+  background: #74a9c9;
+  box-shadow: var(--bevel);
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.outfit-button canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.outfit-button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--highlight);
+}
+
+.outfit-button.is-locked {
+  background: #343a40;
+}
+
+.outfit-button.is-locked canvas {
+  filter: brightness(0);
+  opacity: 0.45;
+}
+
+.outfit-price {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em;
+  font-size: 0.9em;
+  text-shadow: 1px 1px 0 var(--ink);
+}
+
+.outfit-label {
+  display: grid;
+  min-width: 6.5em;
+  text-align: left;
+  line-height: 1.15;
+}
+
+.outfit-stars {
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+
+.finish-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.4em 1em;
+}
+
+.finish-actions .level-button {
+  pointer-events: auto;
+  background: #2b8a3e;
+}
+
+#finish-leaderboard-button {
+  background: #1864ab;
 }
 
 .level-best {
@@ -543,12 +884,13 @@ canvas {
   color: var(--zone-text);
 }
 
-.badge-pickup {
-  background: #2b8a3e;
+.item-examples {
+  display: flex;
+  gap: 0.3em;
 }
 
-.badge-hazard {
-  background: #c92a2a;
+.item-examples canvas {
+  height: 1.8em;
 }
 
 .finish-time {
@@ -618,6 +960,22 @@ canvas {
     display: none;
   }
 
+  /* In the other corner, where it doesn't cover the card's text */
+  .help-button {
+    top: 0.6em;
+    right: auto;
+    left: 0.6em;
+  }
+
+  .goals {
+    gap: 0;
+    margin-bottom: 0.3em;
+  }
+
+  .wardrobe {
+    margin-bottom: 0.3em;
+  }
+
   .card {
     padding: 0.6em 1em;
   }
@@ -654,31 +1012,224 @@ kbd {
   }
 }
 
-/* Phones held upright only get a thin strip of game */
-.rotate-hint {
+/* The club leaderboard, over everything else */
+.leaderboard {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6em;
+  background: rgba(16, 19, 28, 0.6);
+  font-size: clamp(13px, 3.7cqh, 28px);
+}
+
+.leaderboard .card {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 27em;
+  max-height: 100%;
+}
+
+.leaderboard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.6em;
+}
+
+.leaderboard-head h1 {
+  margin: 0;
+}
+
+.leaderboard-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 0 0.5em;
+  padding: 0;
+  list-style: none;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #868e96 transparent;
+}
+
+.leaderboard-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.05em 0.5em;
+  text-align: left;
+}
+
+.leaderboard-list li:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.leaderboard-list .is-me {
+  color: var(--highlight);
+}
+
+.leaderboard-list .is-below {
+  margin-top: 0.4em;
+}
+
+.leaderboard-list canvas {
+  width: 1.5em;
+  height: 1.5em;
+}
+
+.leaderboard-list .rank {
+  min-width: 1.4em;
+  text-align: right;
+}
+
+.leaderboard-list .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaderboard-list .time {
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard .leaderboard-status:empty {
   display: none;
 }
 
-@media (orientation: portrait) and (pointer: coarse) {
-  .rotate-hint {
-    display: block;
-    position: fixed;
-    top: 1.5rem;
-    left: 1rem;
-    right: 1rem;
-    margin: 0;
-    color: #ffffff;
-    font-family: var(--pixel-font);
-    font-size: 1.1rem;
-    text-align: center;
-  }
+.leaderboard-form label {
+  display: block;
+  margin-bottom: 0.3em;
+  font-size: 0.85em;
+}
+
+.leaderboard-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+}
+
+.leaderboard-row strong {
+  color: var(--highlight);
+  font-weight: 400;
+}
+
+.leaderboard-form input {
+  flex: 0 1 11em;
+  min-width: 0;
+  padding: 0.2em 0.5em;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: inherit;
+  /* iPhones zoom in on fields with smaller text */
+  font-size: max(16px, 1em);
+  /* The game turns selecting off, which would block typing in Safari */
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Tall screens (phones held upright) */
+.is-tall .hud,
+.is-tall .overlay,
+.is-tall .leaderboard,
+.is-tall .corner-button {
+  font-size: clamp(13px, 4.5cqw, 28px);
+}
+
+.is-tall .outfit-button {
+  width: 1.9em;
+  height: 1.9em;
+}
+
+/* Next to each other, clear of the title */
+.is-tall .leaderboard-button,
+.is-tall .help-button {
+  top: 0.8em;
+  right: 3.4em;
+  left: auto;
+}
+
+.is-tall .help-button {
+  right: 6em;
+}
+
+.is-tall .hud-top {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.is-tall .hud-distance,
+.is-tall .hud-energy {
+  width: 100%;
+}
+
+/* Under the distance bar; beside the distance there's no room */
+.is-tall .hud-distance {
+  position: relative;
+}
+
+.is-tall .ghost-gap {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 0.3em;
+}
+
+.is-tall .overlay {
+  justify-content: center;
+  padding: 3.4em 0.8em 1em;
+}
+
+.is-tall .game-title {
+  font-size: 1.9em;
+}
+
+/* In thumb's reach, slowest on the left to match the arrow keys */
+.is-tall .pace-panel {
+  top: auto;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: 0.4em;
+  height: var(--controls);
+  box-sizing: border-box;
+  padding: 0.6em 0.6em calc(0.6em + env(safe-area-inset-bottom));
+  background: var(--panel);
+  box-shadow: 0 -3px 0 0 var(--ink);
+}
+
+.is-tall .pace-title {
+  display: none;
+}
+
+.is-tall .pace-button {
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .card,
   .card .cta,
   .hud-energy .meter,
-  .hud-energy .meter-fill {
+  .hud-energy .meter-fill,
+  .finish-goals .star {
     animation: none !important;
   }
 }

@@ -26,7 +26,8 @@ function drawFar() {
     const top = Math.round(
       78 + 10 * wave(x, width, 2) + 5 * wave(x, width, 5, 1),
     );
-    rect(x, top, 1, pathTop - top, "#8cbf6e");
+    // Down to the bottom of the image, for when a hill moves the path
+    rect(x, top, 1, height - top, "#8cbf6e");
   }
   return canvas;
 }
@@ -39,7 +40,7 @@ function drawNear() {
     const top = Math.round(
       90 + 5 * wave(x, width, 6, 2) + 3 * wave(x, width, 14),
     );
-    rect(x, top, 1, pathTop - top, "#6aa356");
+    rect(x, top, 1, height - top, "#6aa356");
   }
 
   // Trees standing on the verge

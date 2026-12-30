@@ -21,6 +21,7 @@ const pathTop = PATH_TOP;
 const base = pathTop - 4;
 
 const glass = "#5f7889";
+const shopGlass = "#7f9aac";
 
 // Calls draw at each pane of a grid centered across a facade
 function eachPane(
@@ -55,7 +56,7 @@ function apartments(rect: Rect, x: number, w: number) {
   // Shop windows on the ground floor
   rect(x, base - 8, w, 8, "#3e4c56");
   eachPane(x, base - 7, w, 1, [5, 6], [2, 0], (px, py) => {
-    rect(px, py, 5, 6, "#7f9aac");
+    rect(px, py, 5, 6, shopGlass);
   });
 }
 
@@ -352,6 +353,61 @@ export function createLandmarkCanvas(name: LandmarkName) {
   const { width, draw } = landmarks[name];
   const { canvas, rect } = createTileCanvas(width);
   draw(rect, 0);
+  return canvas;
+}
+
+// Share of the windows with a light on in the evening
+const litShare = 0.45;
+const LIT_COLORS = ["#ffd97a", "#ffe9a8", "#ffc45c"];
+const SHOP_LIT_COLOR = "#ffe9a8";
+
+function toRgb(color: string) {
+  return [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+}
+
+// Finds the windows in a drawing of buildings and lights some of them up;
+// everything else is clear
+export function createLitWindows(drawing: HTMLCanvasElement) {
+  const { width, height } = drawing;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d")!;
+  const { data } = drawing.getContext("2d")!.getImageData(0, 0, width, height);
+  const isColor = (x: number, y: number, [r, g, b]: number[]) => {
+    const i = (y * width + x) * 4;
+    return x >= 0 && y >= 0 && data[i + 3] === 255 &&
+      data[i] === r && data[i + 1] === g && data[i + 2] === b;
+  };
+
+  [glass, shopGlass].forEach((color) => {
+    const rgb = toRgb(color);
+    // The light of each window, by the pixel it was decided for
+    const lit = new Map<number, string | null>();
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (!isColor(x, y, rgb)) {
+          continue;
+        }
+        // One pane, one light: copy the pixel to the left or above
+        let light: string | null;
+        if (isColor(x - 1, y, rgb)) {
+          light = lit.get(y * width + x - 1)!;
+        } else if (isColor(x, y - 1, rgb)) {
+          light = lit.get((y - 1) * width + x)!;
+        } else if (color === shopGlass) {
+          light = SHOP_LIT_COLOR;
+        } else {
+          light = Math.random() < litShare ? pick(LIT_COLORS) : null;
+        }
+        lit.set(y * width + x, light);
+        if (light) {
+          ctx.fillStyle = light;
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+  });
   return canvas;
 }
 

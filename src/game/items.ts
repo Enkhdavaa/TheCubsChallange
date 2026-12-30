@@ -2,7 +2,7 @@ import { ObstacleKind } from "./obstacles/interfaces.ts";
 
 // What each item teaches. A tip shows the first time an item comes up in a run
 
-// Good habits: green badges you jump to grab
+// Good habits: round tokens you jump to grab
 const PICKUP_TIPS: Record<string, string> = {
   "Regular Run": "A few short runs a week beat one big one.",
   "Social Run": "Running with a group keeps you going.",
@@ -18,7 +18,7 @@ const PICKUP_TIPS: Record<string, string> = {
   "Carry Water": "Trails have no shops. Bring water on longer runs.",
 };
 
-// Setbacks: red badges you jump over
+// Setbacks: red tiles you jump over
 const SETBACK_TIPS: Record<string, string> = {
   "No Sleep": "Sleep is when your body recovers.",
   "No Food": "A light snack an hour or two before helps.",

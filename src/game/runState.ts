@@ -1,13 +1,13 @@
 import { getElapsedTime } from "./helper/frameCallback.ts";
 import { course } from "./course.ts";
-import { getSelectedLevel } from "./levels.ts";
-import { SETTINGS } from "./settings.ts";
+import { getRaceSeconds, getSelectedLevel } from "./levels.ts";
 
 export type RunPhase = "ready" | "running" | "finished";
 type PhaseListener = (phase: RunPhase) => void;
 
 // Seconds after finishing before a tap continues, so a late jump doesn't
-const continueDelay = 1;
+// skip the results; they appear a little earlier (see #finish-card)
+const continueDelay = 2;
 
 class RunState {
   public phase: RunPhase = "ready";
@@ -90,7 +90,7 @@ class RunState {
 
   // The time a real runner would have taken
   public getRaceSeconds() {
-    return this.elapsed * SETTINGS.TIME_SCALE * course.level.timeScale;
+    return getRaceSeconds(course.level, this.elapsed);
   }
 
   // 0 at the start, 1 at the finish line

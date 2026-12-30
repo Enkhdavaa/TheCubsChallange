@@ -1,4 +1,5 @@
 import { readItem, writeItem } from "./helper/storage.ts";
+import { SETTINGS } from "./settings.ts";
 
 export type Scenery = "city" | "park" | "trail";
 
@@ -31,6 +32,11 @@ export interface Level {
   // How much one second of play stands for, relative to the first 5K;
   // longer runs are squeezed more so they don't take ages to play
   timeScale: number;
+  // How tricky the items get, from 0 (one at a time) to 1 (long
+  // combinations in quick succession), at the start and at the finish
+  difficulty: { start: number; finish: number };
+  // Race time to finish within for a star
+  targetSeconds: number;
   intro: string;
   finishTitle: string;
   // A real-world reference for the finish time
@@ -53,8 +59,10 @@ export const LEVELS: Level[] = [
     distanceKm: 5,
     scenery: "park",
     timeScale: 1,
+    difficulty: { start: 0, finish: 0.65 },
+    targetSeconds: 34 * 60,
     intro:
-      "Pick a pace you can keep. If you can still chat, it's the right pace. Go too fast and you'll run out of breath.",
+      "Pick a pace you can keep. If you can still chat, it's the right pace. Go too fast and you'll have to stop for breath.",
     finishTitle: "You finished your first 5K!",
     typicalFinish: "Most people finish their first 5K in 30 to 40 minutes.",
     pickups: ["Regular Run", "Rest Day", "Good Shoes", "Warm-up", "Social Run"],
@@ -67,6 +75,8 @@ export const LEVELS: Level[] = [
     distanceKm: 10,
     scenery: "city",
     timeScale: 1.6,
+    difficulty: { start: 0.2, finish: 0.85 },
+    targetSeconds: 68 * 60,
     intro:
       "Twice as far, through Eindhoven: past the Catharinakerk, the Witte Dame, Strijp-S and the Evoluon. Pick a pace you can hold for an hour. Red lights stop you: ease off when you see one, and use the wait to catch your breath.",
     finishTitle: "You ran a city 10K!",
@@ -105,6 +115,8 @@ export const LEVELS: Level[] = [
     distanceKm: 6,
     scenery: "trail",
     timeScale: 1.2,
+    difficulty: { start: 0.2, finish: 1 },
+    targetSeconds: 46 * 60,
     intro:
       "Hills and rough ground. Choose an effort, not a pace: the same effort is slower uphill. Walking the steep parts is what trail runners do.",
     finishTitle: "You finished a trail run!",
@@ -129,6 +141,11 @@ export const LEVELS: Level[] = [
     ],
   },
 ];
+
+// The time a real runner would have taken for this many seconds of play
+export function getRaceSeconds(level: Level, playSeconds: number) {
+  return playSeconds * SETTINGS.TIME_SCALE * level.timeScale;
+}
 
 const storageKey = "cubs-run:level";
 type LevelListener = (level: Level) => void;

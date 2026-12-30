@@ -10,7 +10,8 @@
     "clean": "rm -rf ./node_modules && rm -rf ./vendor && rm -rf ./.vite && rm -rf ./deno.lock",
     "serve": "deno run --allow-all ./server.ts",
     "build": "deno run -A npm:vite build",
-    "check": "deno check server.ts router.ts vite.config.mts src/"
+    "check": "deno check server.ts router.ts vite.config.mts src/",
+    "leaderboard": "npx -y wrangler@4 d1 migrations apply cubs-leaderboard --local && npx -y wrangler@4 dev --port 8080"
   },
   "deploy": {
     "install": "deno install",

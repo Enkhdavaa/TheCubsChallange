@@ -5,10 +5,6 @@ import { runState } from "../runState.ts";
 import { effort } from "../effort.ts";
 import { IObstacle } from "./interfaces.ts";
 
-// Good habits give energy back; setbacks take it away
-const PICKUP_ENERGY = 15;
-const SETBACK_ENERGY = 20;
-
 export class ObstacleManager {
   private obstacles: IObstacle[] = [];
   private onCollide: (obstacle: IObstacle) => void;
@@ -37,11 +33,11 @@ export class ObstacleManager {
       ) {
         if (obstacle.kind === "pickup") {
           mainCharacter.flashPickup();
-          effort.gainEnergy(PICKUP_ENERGY);
+          effort.gainEnergy(obstacle.energy);
           runState.recordPickup();
         } else {
           mainCharacter.flashHit();
-          effort.loseEnergy(SETBACK_ENERGY);
+          effort.loseEnergy(-obstacle.energy);
           runState.recordHit();
         }
         this.onCollide(obstacle);

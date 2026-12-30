@@ -14,15 +14,14 @@ export function getMetersPerUnit(level: Level) {
 }
 
 // The route of one run in world units: its length, crossings and hills
-class Course {
-  public level: Level = getSelectedLevel();
+export class Course {
   public metersPerUnit = SETTINGS.METERS_PER_UNIT;
   public goalUnits = 0;
   public lightUnits: number[] = [];
   public stretches: Stretch[] = [];
 
-  constructor() {
-    this.build(this.level);
+  constructor(public level: Level) {
+    this.build(level);
   }
 
   public build(level: Level) {
@@ -75,7 +74,7 @@ class Course {
   }
 }
 
-export const course = new Course();
+export const course = new Course(getSelectedLevel());
 
 // The same effort is slower uphill and a bit faster downhill
 export function getHillSpeedFactor(grade: number) {

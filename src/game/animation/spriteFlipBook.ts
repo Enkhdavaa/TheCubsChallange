@@ -1,162 +1,86 @@
 import * as THREE from "three";
 import { scene } from "../scene.ts";
 import { getDeltaTime } from "../helper/frameCallback.ts";
-import { SpriteAnimationEvent } from "./spriteAnimationEvent.ts";
 import { SETTINGS } from "../settings.ts";
 
+// One looping animation: frames side by side in a texture
 export class SpriteFlipBook {
-  private tilesHorizontal: number;
-  private tilesVertical: number;
-  private currentTile = 0;
+  // Hears the number of each frame as it appears
+  public onFrame: ((frame: number) => void) | null = null;
 
   private map: THREE.Texture;
   private sprite: THREE.Sprite;
-
-  private playSpriteIndices: number[] = [];
-  private positionIndices: THREE.Vector3[] = []; //TODO: use this to set the position of the sprite
-
-  private runningTileArrayIndex = 0;
-
-  private totalDuration = 0;
-  private animationFinished = false;
-  private loop = false;
-  private tileDisplayTime = 0;
+  private frame = 0;
+  // Seconds the current frame has been up
   private elapsedTime = 0;
 
-  private spriteAnimationEvent = SpriteAnimationEvent.getInstance();
-
   constructor(
-    spriteTexture: string,
-    tilesHorizontal: number,
-    tilesVertical: number
+    texture: THREE.Texture,
+    private frameCount: number,
+    // Seconds for all frames together
+    private duration: number,
   ) {
-    this.tilesHorizontal = tilesHorizontal;
-    this.tilesVertical = tilesVertical;
+    this.map = texture;
+    this.map.repeat.set(1 / frameCount, 1);
 
-    this.map = new THREE.TextureLoader().load(spriteTexture);
-    this.map.magFilter = THREE.NearestFilter;
-    this.map.minFilter = THREE.NearestFilter;
-    this.map.colorSpace = THREE.SRGBColorSpace;
-    this.map.repeat.set(1 / tilesHorizontal, 1 / tilesVertical);
-
-    const material = new THREE.SpriteMaterial({ map: this.map });
-    this.sprite = new THREE.Sprite(material);
-
+    this.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.map }));
     this.sprite.scale.set(
       SETTINGS.MAIN_CHARACTER_SCALE,
       SETTINGS.MAIN_CHARACTER_SCALE,
-      1
+      1,
     );
     this.sprite.visible = false;
-
-    this.hide();
     scene.add(this.sprite);
   }
 
-  public setArrayAndDuration(
-    playerSpriteIndices: number[],
-    totalDuration: number
-  ) {
-    this.totalDuration = totalDuration;
-    this.playSpriteIndices = playerSpriteIndices;
-    this.runningTileArrayIndex = 0;
-    this.currentTile = playerSpriteIndices[this.runningTileArrayIndex];
-    this.tileDisplayTime = totalDuration / playerSpriteIndices.length;
+  public setDuration(duration: number) {
+    this.duration = duration;
   }
 
-  public setDuration(totalDuration: number) {
-    this.totalDuration = totalDuration;
-    this.tileDisplayTime = totalDuration / this.playSpriteIndices.length;
-    this.totolDurationBuff = totalDuration;
-  }
-
-  public setPosition(position: THREE.Vector3) {
-    this.sprite.position.set(position.x, position.y, position.z);
+  public setPosition(x: number, y: number, z: number) {
+    this.sprite.position.set(x, y, z);
   }
 
   public getPosition(): THREE.Vector3 {
     return this.sprite.position;
   }
 
-  public setPositionIndex(THREEPositionIndex: THREE.Vector3[]) {
-    this.positionIndices = THREEPositionIndex;
-  }
-
-  public hide() {
-    this.elapsedTime = 0;
-    this.sprite.visible = false;
-  }
-
-  public show(loop: boolean = true) {
-    this.loop = loop;
-    this.elapsedTime = 0;
-    this.animationFinished = false;
-    this.totolDurationBuff = this.totalDuration;
-    this.runningTileArrayIndex = 0;
-    this.setOffsetToSetTile();
-    this.sprite.visible = true;
-  }
-
-  public getSprite() {
-    return this.sprite;
-  }
-
   public setTint(color: THREE.ColorRepresentation) {
     this.sprite.material.color.set(color);
   }
 
-  public isVisible() {
-    return this.sprite.visible;
+  public setOpacity(opacity: number) {
+    this.sprite.material.opacity = opacity;
   }
 
-  public getAnimationDuration() {
-    return this.totalDuration;
+  public hide() {
+    this.sprite.visible = false;
   }
 
-  public getElapsedTime() {
-    return this.elapsedTime;
+  // Starts from the first frame
+  public show() {
+    this.sprite.visible = true;
+    this.elapsedTime = 0;
+    this.setFrame(0);
   }
 
-  totolDurationBuff = this.totalDuration;
+  // Picks the frame by hand: 0 is the first, 1 the last
+  public showAt(progress: number) {
+    const frame = Math.floor(progress * this.frameCount);
+    this.setFrame(Math.min(this.frameCount - 1, frame));
+  }
 
   public update() {
-    if (this.animationFinished) {
-      return;
-    }
-
     this.elapsedTime += getDeltaTime();
-
-    if (this.elapsedTime > 0 && this.elapsedTime >= this.tileDisplayTime) {
-      if (this.loop === false) {
-        this.totolDurationBuff -= this.elapsedTime;
-        if (this.totolDurationBuff <= 0) {
-          this.animationFinished = true;
-          this.sprite.visible = false;
-
-          this.spriteAnimationEvent.publish("animationFinished");
-          return;
-        }
-      }
-
+    if (this.elapsedTime >= this.duration / this.frameCount) {
       this.elapsedTime = 0;
-
-      this.setOffsetToSetTile();
+      this.setFrame((this.frame + 1) % this.frameCount);
     }
   }
 
-  private setOffsetToSetTile() {
-    this.runningTileArrayIndex =
-      (this.runningTileArrayIndex + 1) % this.playSpriteIndices.length;
-    this.currentTile = this.playSpriteIndices[this.runningTileArrayIndex];
-
-    const offsetX =
-      (this.currentTile % this.tilesHorizontal) / this.tilesHorizontal;
-    const offsetY =
-      (this.tilesVertical -
-        Math.floor(this.currentTile / this.tilesHorizontal) -
-        1) /
-      this.tilesVertical;
-
-    this.map.offset.set(offsetX, offsetY);
+  private setFrame(frame: number) {
+    this.frame = frame;
+    this.map.offset.x = frame / this.frameCount;
+    this.onFrame?.(frame);
   }
 }

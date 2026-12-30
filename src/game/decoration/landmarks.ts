@@ -7,7 +7,11 @@ import { getCharacterPosition } from "../positions.ts";
 import { runState } from "../runState.ts";
 import { SETTINGS } from "../settings.ts";
 import { GROUND_Z } from "../background/background.ts";
-import { createLandmarkCanvas } from "../background/cityTexture.ts";
+import { atmosphere, sceneryTint } from "../background/atmosphere.ts";
+import {
+  createLandmarkCanvas,
+  createLitWindows,
+} from "../background/cityTexture.ts";
 import {
   PARALLAX,
   PIXELS_PER_UNIT,
@@ -19,24 +23,40 @@ const z = GROUND_Z - 0.05;
 // As tall as the scenery and level with it, so the rows line up
 const centerY = -SETTINGS.VIEW_HEIGHT / 2 + TILE_HEIGHT / PIXELS_PER_UNIT / 2;
 
-const textures = new Map<LandmarkName, THREE.CanvasTexture>();
+interface LandmarkTextures {
+  building: THREE.CanvasTexture;
+  // Its windows with the lights on
+  lights: THREE.CanvasTexture;
+}
 
-function getTexture(name: LandmarkName) {
-  let texture = textures.get(name);
-  if (!texture) {
-    texture = new THREE.CanvasTexture(createLandmarkCanvas(name));
-    texture.magFilter = THREE.NearestFilter;
-    texture.minFilter = THREE.NearestFilter;
-    texture.colorSpace = THREE.SRGBColorSpace;
-    textures.set(name, texture);
-  }
+const textures = new Map<LandmarkName, LandmarkTextures>();
+
+function createTexture(canvas: HTMLCanvasElement) {
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
+}
+
+function getTextures(name: LandmarkName) {
+  let pair = textures.get(name);
+  if (!pair) {
+    const canvas = createLandmarkCanvas(name);
+    pair = {
+      building: createTexture(canvas),
+      lights: createTexture(createLitWindows(canvas)),
+    };
+    textures.set(name, pair);
+  }
+  return pair;
 }
 
 interface PlacedLandmark {
   units: number;
   message: string;
   sprite: THREE.Sprite;
+  lights: THREE.Sprite;
   isMentioned: boolean;
 }
 
@@ -50,17 +70,25 @@ export class Landmarks {
 
   // For the level being picked or run; mentions start over
   public reset(level: Level) {
-    this.landmarks.forEach(({ sprite }) => {
+    this.landmarks.forEach(({ sprite, lights }) => {
       scene.remove(sprite);
       sprite.material.dispose();
+      lights.material.dispose();
     });
     const metersPerUnit = getMetersPerUnit(level);
     this.landmarks = (level.landmarks ?? []).map(({ km, name, message }) => {
-      const texture = getTexture(name);
+      const { building, lights: lightsTexture } = getTextures(name);
       const sprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: texture }),
+        new THREE.SpriteMaterial({ map: building, depthWrite: false }),
       );
-      const { width, height } = texture.image as HTMLCanvasElement;
+      sprite.material.color = sceneryTint;
+      const lights = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: lightsTexture, depthWrite: false }),
+      );
+      // Placed and sized along with the building
+      lights.position.z = 0.01;
+      sprite.add(lights);
+      const { width, height } = building.image as HTMLCanvasElement;
       sprite.scale.set(width / PIXELS_PER_UNIT, height / PIXELS_PER_UNIT, 1);
       sprite.visible = false;
       scene.add(sprite);
@@ -68,6 +96,7 @@ export class Landmarks {
         units: (km * 1000) / metersPerUnit,
         message,
         sprite,
+        lights,
         isMentioned: false,
       };
     });
@@ -84,7 +113,8 @@ export class Landmarks {
     const middle = (left + right) / 2;
 
     this.landmarks.forEach((landmark) => {
-      const { sprite } = landmark;
+      const { sprite, lights } = landmark;
+      lights.material.opacity = atmosphere.night;
       const x = runnerX + (landmark.units - distance) * PARALLAX.near;
       const halfWidth = sprite.scale.x / 2;
       sprite.visible = x + halfWidth > left && x - halfWidth < right;

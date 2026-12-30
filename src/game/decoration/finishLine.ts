@@ -2,12 +2,16 @@ import * as THREE from "three";
 import { scene } from "../scene.ts";
 import { course } from "../course.ts";
 import { GROUND_Y } from "../positions.ts";
+import { runState } from "../runState.ts";
 import { placeOnCourse } from "./courseMarkers.ts";
 
 // Pixel art arch, drawn at a size close to the runner's pixel scale
 const pixelWidth = 48;
 const pixelHeight = 64;
 const unitsPerPixel = 0.05;
+// Pixels; the tape hangs at chest height
+const tapeHeight = 22;
+const tapeThickness = 2;
 
 function createArchTexture() {
   const canvas = document.createElement("canvas");
@@ -33,10 +37,6 @@ function createArchTexture() {
     }
   }
 
-  // Finish tape at chest height
-  ctx.fillStyle = "#e03131";
-  ctx.fillRect(6, pixelHeight - 26, pixelWidth - 12, 2);
-
   const texture = new THREE.CanvasTexture(canvas);
   texture.magFilter = THREE.NearestFilter;
   texture.minFilter = THREE.NearestFilter;
@@ -46,6 +46,7 @@ function createArchTexture() {
 
 export class FinishLine {
   private sprite: THREE.Sprite;
+  private tape: THREE.Sprite;
 
   constructor() {
     this.sprite = new THREE.Sprite(
@@ -58,10 +59,29 @@ export class FinishLine {
     );
     this.sprite.visible = false;
     scene.add(this.sprite);
+
+    // Between the posts; gone once the runner breaks it
+    this.tape = new THREE.Sprite(new THREE.SpriteMaterial({ color: "#e03131" }));
+    this.tape.scale.set(
+      (pixelWidth - 12) * unitsPerPixel,
+      tapeThickness * unitsPerPixel,
+      1,
+    );
+    this.tape.visible = false;
+    scene.add(this.tape);
   }
 
   // Sits exactly at the end of the course, behind the runner
   public update() {
     placeOnCourse(this.sprite, course.goalUnits, GROUND_Y, -0.5);
+    placeOnCourse(
+      this.tape,
+      course.goalUnits,
+      GROUND_Y + tapeHeight * unitsPerPixel,
+      -0.4,
+    );
+    if (runState.phase === "finished") {
+      this.tape.visible = false;
+    }
   }
 }

@@ -10,16 +10,25 @@ import { createPixelArtTexture } from "../helper/pixelArt.ts";
 export interface SpriteObstacleOptions {
   name: string;
   kind: ObstacleKind;
+  energy: number;
   texture: THREE.Texture;
   width: number;
   height: number;
-  // X of the image's left edge when it spawns
-  startX: number;
+  // X of the middle of the image when it spawns
+  centerX: number;
   // Y where the bottom of the image sits
   bottomY: number;
   // Collision box size relative to the image; below 1 is more forgiving
   hitboxScale?: { x: number; y: number };
+  // Bobs up and down a little; only the picture, not the hitbox
+  isFloating?: boolean;
+  // Tilts with the slope of the road
+  liesOnRoad?: boolean;
 }
+
+// World units and radians per second
+const bobHeight = 0.05;
+const bobSpeed = 5;
 
 const markerSize = 0.6;
 const markerInset = 0.4;
@@ -54,6 +63,7 @@ function getMarkerTexture(kind: ObstacleKind) {
 export class SpriteObstacle implements IObstacle {
   public name: string;
   public kind: ObstacleKind;
+  public energy: number;
 
   private sprite: THREE.Sprite;
   private marker: THREE.Sprite;
@@ -63,22 +73,29 @@ export class SpriteObstacle implements IObstacle {
   private hitboxCenter = new THREE.Vector3();
   // From the sprite center to the hitbox center
   private hitboxOffsetY: number;
+  private isFloating: boolean;
 
   constructor({
     name,
     kind,
+    energy,
     texture,
     width,
     height,
-    startX,
+    centerX,
     bottomY,
     hitboxScale = { x: 1, y: 1 },
+    isFloating = false,
+    liesOnRoad = false,
   }: SpriteObstacleOptions) {
     this.name = name;
     this.kind = kind;
+    this.energy = energy;
+    this.isFloating = isFloating;
 
     this.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture }));
     this.sprite.scale.set(width, height, 1);
+    this.sprite.userData.liesOnRoad = liesOnRoad;
 
     // The hitbox rests on the bottom of the image
     const centerY = bottomY + height / 2;
@@ -92,7 +109,7 @@ export class SpriteObstacle implements IObstacle {
     // Keep the art's 2:3 proportions
     this.marker.scale.set(markerSize * (2 / 3), markerSize, 1);
 
-    this.setPosition(startX + width / 2, centerY);
+    this.setPosition(centerX, centerY);
 
     scene.add(this.sprite);
     scene.add(this.marker);
@@ -111,6 +128,11 @@ export class SpriteObstacle implements IObstacle {
     this.sprite.position.set(x, y, 0);
     this.hitboxCenter.set(x, y + this.hitboxOffsetY, 0);
     this.box.setFromCenterAndSize(this.hitboxCenter, this.hitboxSize);
+    if (this.isFloating) {
+      // Moving the anchor leaves the position itself alone
+      const bob = Math.sin(getElapsedTime() * bobSpeed + x * 0.5) * bobHeight;
+      this.sprite.center.y = 0.5 - bob / this.sprite.scale.y;
+    }
     this.updateMarker();
   }
 

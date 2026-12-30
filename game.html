@@ -25,9 +25,11 @@
           <div class="hud-distance">
             <div class="hud-label">
               <span id="hud-distance-text">0.0</span> / <span data-goal-km></span> km
+              <span class="ghost-gap" id="ghost-gap" title="Compared with your ghost, an earlier run"></span>
             </div>
             <div class="meter">
               <div class="meter-fill" id="hud-distance-fill"></div>
+              <div class="ghost-marker" id="ghost-marker" hidden></div>
             </div>
           </div>
           <div class="hud-center">
@@ -35,7 +37,7 @@
             <div class="hud-pace" id="hud-pace"></div>
           </div>
           <div class="hud-energy" id="hud-energy">
-            <div class="hud-label">Energy</div>
+            <div class="hud-label" id="hud-energy-label">Energy</div>
             <div class="meter">
               <div class="meter-fill" id="hud-energy-fill"></div>
             </div>
@@ -63,8 +65,53 @@
           <div class="pace-title" id="pace-title">Pace /km</div>
         </div>
 
+        <div class="energy-gain" id="energy-gain" aria-hidden="true"></div>
         <div class="bubble" id="bubble"></div>
       </div>
+
+      <button
+        type="button"
+        class="corner-button"
+        id="sound-button"
+        tabindex="-1"
+        aria-label="Sound"
+        title="Sound (M)"
+      >
+        <svg viewBox="0 0 16 14" shape-rendering="crispEdges" aria-hidden="true">
+          <path d="M1 5h3v4H1zM4 4h1v6H4zM5 3h1v8H5zM6 2h1v10H6zM7 1h1v12H7z" />
+          <path class="sound-on" d="M10 5h1v4h-1zM12 3h1v8h-1zM14 1h1v12h-1z" />
+          <path
+            class="sound-off"
+            d="M10 4h1v1h-1zM11 5h1v1h-1zM12 6h1v2h-1zM13 5h1v1h-1zM14 4h1v1h-1zM11 8h1v1h-1zM10 9h1v1h-1zM13 8h1v1h-1zM14 9h1v1h-1z"
+          />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="corner-button help-button"
+        id="help-button"
+        tabindex="-1"
+        aria-label="How to play"
+        title="How to play (H)"
+        hidden
+      >
+        ?
+      </button>
+
+      <button
+        type="button"
+        class="corner-button leaderboard-button"
+        id="leaderboard-button"
+        tabindex="-1"
+        aria-label="Club leaderboard"
+        title="Club leaderboard (L)"
+        hidden
+      >
+        <svg viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+          <path d="M3 1h8v1h2v4h-1v1h-1v1h-1v1H8v2h2v1h1v1H3v-1h1v-1h2V9H4V8H3V7H2V6H1V2h2zM2 3v2h1V3zM11 3v2h1V3z" fill-rule="evenodd" />
+        </svg>
+      </button>
 
       <div class="overlay" id="menu">
         <p class="game-title">
@@ -86,24 +133,39 @@
             aria-label="Choose a run"
           ></div>
           <p class="intro" data-level-intro></p>
-          <ul class="legend">
+          <ul class="legend" id="how-to">
             <li>
               <span class="badge" data-zone="easy" data-zone-badge="easy"></span>
-              <span>Change pace with <kbd>←</kbd> <kbd>→</kbd> or the pace buttons</span>
+              <span>Pick a pace<span class="keys-hint"> <kbd>←</kbd> <kbd>→</kbd></span>. Keep it to save energy.</span>
             </li>
             <li>
-              <span class="badge badge-pickup" data-example="pickup"></span>
-              <span>Jump to grab good habits. They give you energy.</span>
+              <span class="item-examples" id="example-pickups"></span>
+              <span>Jump for energy. Hold to reach the gold ones.</span>
             </li>
             <li>
-              <span class="badge badge-hazard" data-example="setback"></span>
+              <span class="item-examples" id="example-setback"></span>
               <span>Jump over setbacks. They cost energy.</span>
             </li>
           </ul>
+          <div id="start-goals" hidden>
+            <ul class="goals" id="goal-list"></ul>
+            <div class="wardrobe">
+              <div
+                class="outfits"
+                id="outfit-picker"
+                role="group"
+                aria-label="Choose an outfit"
+              ></div>
+              <div class="outfit-label">
+                <span id="outfit-name" role="status"></span>
+                <span class="outfit-stars" id="star-count"></span>
+              </div>
+            </div>
+          </div>
           <p class="level-best" id="level-best"></p>
           <p class="cta">
             Tap or press <kbd>Space</kbd> to start<span class="keys-hint">,
-            <kbd>←</kbd> <kbd>→</kbd> to pick a run</span>
+            <kbd>←</kbd> <kbd>→</kbd> to pick a run<span id="outfit-hint" hidden>, <kbd>↓</kbd> for outfits</span></span>
           </p>
         </div>
 
@@ -112,16 +174,60 @@
           <p class="finish-time">
             <strong id="finish-time"></strong> · <span id="finish-pace"></span> /km
           </p>
+          <ul class="goals finish-goals" id="finish-goals"></ul>
           <p class="finish-best" id="finish-best"></p>
+          <p class="finish-best" id="finish-rank"></p>
           <div class="zone-bar" id="finish-zone-bar"></div>
           <p class="zone-legend" id="finish-zone-legend"></p>
+          <p class="zone-legend" id="finish-stats"></p>
           <p class="tip" id="finish-tip"></p>
           <p class="context" data-level-context></p>
-          <p class="cta">Tap or press <kbd>Space</kbd> to continue</p>
+          <div class="finish-actions">
+            <button type="button" class="level-button" id="share-button">Share</button>
+            <button type="button" class="level-button" id="finish-leaderboard-button" hidden>Leaderboard</button>
+            <p class="cta">Tap or press <kbd>Space</kbd> to continue</p>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="leaderboard"
+        id="leaderboard"
+        role="dialog"
+        aria-labelledby="leaderboard-title"
+        hidden
+      >
+        <div class="card">
+          <div class="leaderboard-head">
+            <h1 id="leaderboard-title">Club leaderboard</h1>
+            <button type="button" class="level-button" id="leaderboard-close">Close</button>
+          </div>
+          <div class="level-picker" id="leaderboard-tabs" role="group" aria-label="Choose a run"></div>
+          <ol class="leaderboard-list" id="leaderboard-list"></ol>
+          <p class="leaderboard-status" id="leaderboard-status" role="status"></p>
+          <form class="leaderboard-form" id="leaderboard-form" hidden>
+            <label for="leaderboard-name">Join with a nickname. Everyone can see it.</label>
+            <div class="leaderboard-row">
+              <input
+                id="leaderboard-name"
+                type="text"
+                required
+                minlength="2"
+                maxlength="16"
+                autocomplete="off"
+                autocapitalize="words"
+                spellcheck="false"
+              />
+              <button type="submit" class="level-button" id="leaderboard-submit">Join</button>
+            </div>
+          </form>
+          <div class="leaderboard-row" id="leaderboard-member" hidden>
+            <span>Playing as <strong id="leaderboard-member-name"></strong></span>
+            <button type="button" class="level-button" id="leaderboard-rename">Rename</button>
+            <button type="button" class="level-button" id="leaderboard-leave">Leave</button>
+          </div>
         </div>
       </div>
     </div>
-
-    <p class="rotate-hint">Turn your phone sideways for a bigger view</p>
   </body>
 </html>

@@ -3,10 +3,25 @@ import { PACE_ZONE_ORDER, PACE_ZONES, PaceZone } from "./pace.ts";
 const maxEnergy = 100;
 // After running out, the runner walks until energy is back to this
 const recoveredEnergy = 50;
+// Seconds standing still, hands on knees, after running out
+const catchBreathSeconds = 3;
 // Energy per second while standing at a red light
 const restingEnergy = 20;
 
-export type EffortEvent = "zone" | "exhausted" | "recovered" | "boost" | "drain";
+// Holding one running pace builds a rhythm, and a rhythm saves energy
+const rhythmSeconds = 8;
+const rhythmEnergy = 4;
+// What's left of the rhythm after changing pace or hitting a setback
+const rhythmKept = 0.5;
+
+export type EffortEvent =
+  | "zone"
+  | "exhausted"
+  | "walking"
+  | "recovered"
+  | "boost"
+  | "drain"
+  | "rhythm";
 type EffortListener = (event: EffortEvent) => void;
 
 function emptyZoneSeconds(): Record<PaceZone, number> {
@@ -19,10 +34,17 @@ class Effort {
   public energy = maxEnergy;
   public isExhausted = false;
   public exhaustions = 0;
+  // Standing still to catch their breath, before walking on
+  public isCatchingBreath = false;
+  // 0 to 1; full after holding one running pace for a while
+  public rhythm = 0;
+  // Seconds of play spent in full rhythm this run
+  public secondsInRhythm = 0;
   // Seconds of play spent at each pace this run, and waiting at lights
   public zoneSeconds = emptyZoneSeconds();
   public waitingSeconds = 0;
 
+  private breathTimeLeft = 0;
   private listeners: EffortListener[] = [];
 
   public reset() {
@@ -30,6 +52,9 @@ class Effort {
     this.energy = maxEnergy;
     this.isExhausted = false;
     this.exhaustions = 0;
+    this.isCatchingBreath = false;
+    this.rhythm = 0;
+    this.secondsInRhythm = 0;
     this.zoneSeconds = emptyZoneSeconds();
     this.waitingSeconds = 0;
     this.notify("zone");
@@ -41,6 +66,7 @@ class Effort {
       return;
     }
     this.zone = zone;
+    this.rhythm *= rhythmKept;
     this.notify("zone");
   }
 
@@ -59,8 +85,19 @@ class Effort {
       return;
     }
 
+    if (this.isCatchingBreath) {
+      this.breathTimeLeft -= deltaTime;
+      if (this.breathTimeLeft <= 0) {
+        this.isCatchingBreath = false;
+        this.notify("walking");
+      }
+      return;
+    }
+
     this.zoneSeconds[this.zone] += deltaTime;
-    const perSecond = PACE_ZONES[this.zone].energyPerSecond + hillEnergy;
+    this.updateRhythm(deltaTime);
+    const perSecond = PACE_ZONES[this.zone].energyPerSecond + hillEnergy +
+      this.rhythm * rhythmEnergy;
     this.setEnergy(this.energy + perSecond * deltaTime);
   }
 
@@ -70,8 +107,13 @@ class Effort {
   }
 
   public loseEnergy(amount: number) {
+    this.rhythm *= rhythmKept;
     this.notify("drain");
     this.setEnergy(this.energy - amount);
+  }
+
+  public isInRhythm() {
+    return this.rhythm === 1;
   }
 
   // 0 when empty, 1 when full
@@ -83,6 +125,21 @@ class Effort {
     this.listeners.push(listener);
   }
 
+  // Walking is a break, so it doesn't build a rhythm
+  private updateRhythm(deltaTime: number) {
+    if (this.zone === "walk") {
+      return;
+    }
+    if (this.isInRhythm()) {
+      this.secondsInRhythm += deltaTime;
+      return;
+    }
+    this.rhythm = Math.min(1, this.rhythm + deltaTime / rhythmSeconds);
+    if (this.isInRhythm()) {
+      this.notify("rhythm");
+    }
+  }
+
   private setEnergy(energy: number) {
     this.energy = Math.max(0, Math.min(maxEnergy, energy));
 
@@ -90,6 +147,9 @@ class Effort {
       this.isExhausted = true;
       this.exhaustions++;
       this.zone = "walk";
+      this.isCatchingBreath = true;
+      this.breathTimeLeft = catchBreathSeconds;
+      this.rhythm = 0;
       this.notify("exhausted");
     } else if (this.isExhausted && this.energy >= recoveredEnergy) {
       // Start again gently rather than at the pace that ran out

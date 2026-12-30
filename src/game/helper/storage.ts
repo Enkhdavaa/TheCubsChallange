@@ -8,6 +8,14 @@ export function readItem(key: string): string | null {
   }
 }
 
+export function removeItem(key: string) {
+  try {
+    globalThis.localStorage.removeItem(key);
+  } catch {
+    // Nothing was stored either
+  }
+}
+
 export function writeItem(key: string, value: string) {
   try {
     globalThis.localStorage.setItem(key, value);

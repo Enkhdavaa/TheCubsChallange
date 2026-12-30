@@ -25,3 +25,7 @@ dist-ssr
 
 #Vite
 .vite/*
+
+# Cloudflare
+.wrangler
+.dev.vars*

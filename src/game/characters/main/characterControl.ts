@@ -3,7 +3,9 @@ import { runState } from "../../runState.ts";
 import { effort } from "../../effort.ts";
 import { shiftLevel } from "../../levels.ts";
 import { PACE_ZONE_ORDER } from "../../pace.ts";
+import { sound } from "../../sound.ts";
 
+const muteKeys = new Set(["m", "M"]);
 const actionKeys = new Set(["ArrowUp", " ", "w", "W", "Enter"]);
 const fasterKeys = new Set(["ArrowRight", "d", "D"]);
 const slowerKeys = new Set(["ArrowLeft", "a", "A"]);
@@ -12,7 +14,7 @@ const slowerKeys = new Set(["ArrowLeft", "a", "A"]);
 // screen after finishing
 const handleAction = () => {
   if (runState.phase === "running") {
-    mainCharacter.jump();
+    mainCharacter.pressJump();
   } else if (runState.phase === "ready") {
     runState.start();
   } else if (runState.canContinue()) {
@@ -42,6 +44,10 @@ export const MainCharacterStart = () => {
       if (!event.repeat) {
         handleAction();
       }
+    } else if (muteKeys.has(event.key)) {
+      if (!event.repeat) {
+        sound.toggleMute();
+      }
     } else if (runState.phase === "running" && !event.repeat) {
       handlePaceKey(event.key);
     } else if (runState.phase === "ready" && !event.repeat) {
@@ -60,4 +66,15 @@ export const MainCharacterStart = () => {
       handleAction();
     }
   });
+
+  // Letting go ends the climb of a jump, however it was started
+  document.addEventListener("keyup", (event) => {
+    if (actionKeys.has(event.key)) {
+      mainCharacter.releaseJump();
+    }
+  });
+  ["pointerup", "pointercancel"].forEach((type) => {
+    document.addEventListener(type, () => mainCharacter.releaseJump());
+  });
+  globalThis.addEventListener("blur", () => mainCharacter.releaseJump());
 };

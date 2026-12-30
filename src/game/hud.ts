@@ -5,9 +5,18 @@ import { getElapsedTime } from "./helper/frameCallback.ts";
 import { addResizeCallback } from "./helper/resizeCallback.ts";
 import { mainCharacter } from "./characters/main/mainCharacter.ts";
 import { effort } from "./effort.ts";
-import { getFinishTip, getZoneShares } from "./coach.ts";
+import { getFinishTip, getRhythmPercent, getZoneShares } from "./coach.ts";
 import { course } from "./course.ts";
+import {
+  getOutfit,
+  Outfit,
+  OUTFITS,
+  selectOutfit,
+} from "./characters/main/outfits.ts";
+import { countStars, getGoals, GoalResult, loadEarned } from "./goals.ts";
 import { getItemTip } from "./items.ts";
+import { Entry } from "./leaderboard.ts";
+import { createPortrait } from "./leaderboardPanel.ts";
 import { getSelectedLevel, Level, LEVELS, selectLevel } from "./levels.ts";
 import { ObstacleKind } from "./obstacles/interfaces.ts";
 import {
@@ -19,6 +28,10 @@ import {
 import { FinishRecord, loadBest } from "./personalBest.ts";
 import { getCharacterPosition } from "./positions.ts";
 import { RunPhase, runState } from "./runState.ts";
+import { createShareImage, getShareText, shareResult } from "./shareCard.ts";
+import { sound } from "./sound.ts";
+import { terrain } from "./terrain.ts";
+import { createItemCanvas } from "./obstacles/itemObstacle.ts";
 
 const byId = (id: string) => document.getElementById(id)!;
 
@@ -27,6 +40,17 @@ const fillText = (selector: string, text: string) => {
     element.textContent = text;
   });
 };
+
+function createStar(isEarned: boolean) {
+  const star = document.createElement("span");
+  star.className = "star";
+  star.classList.toggle("is-earned", isEarned);
+  return star;
+}
+
+function countOf(count: number, name: string) {
+  return `${count} ${name}${count === 1 ? "" : "s"}`;
+}
 
 // How long a speech bubble and an item tip stay up, in seconds
 const bubbleDuration = 2;
@@ -53,6 +77,7 @@ export class Hud {
   private livePace = byId("hud-pace");
   private energy = byId("hud-energy");
   private energyFill = byId("hud-energy-fill");
+  private energyLabel = byId("hud-energy-label");
   private hills = byId("hud-hills");
   private grade = byId("hud-grade");
   private elevationLine = byId("hud-elevation-line");
@@ -61,10 +86,20 @@ export class Hud {
   private paceTitle = byId("pace-title");
   private bubble = byId("bubble");
   private tip = byId("item-tip");
+  private gain = byId("energy-gain");
+  private soundButton = byId("sound-button");
   private menu = byId("menu");
   private levelPicker = byId("level-picker");
   private startCard = byId("start-card");
   private finishCard = byId("finish-card");
+
+  private ghostGap = byId("ghost-gap");
+  private ghostMarker = byId("ghost-marker");
+  private helpButton = byId("help-button");
+  private shareButton = byId("share-button");
+  private outfitButtons = new Map<Outfit, HTMLButtonElement>();
+  // New players see how to play; after a first finish, goals and outfits
+  private isHelpOpen = false;
 
   private paceButtons = new Map<PaceZone, HTMLButtonElement>();
   private levelButtons = new Map<string, HTMLButtonElement>();
@@ -73,6 +108,8 @@ export class Hud {
   private shownHillFactor = 1;
   private bubbleHideAt: number | null = null;
   private tipHideAt: number | null = null;
+  // Pixels the runner is drawn above the usual spot
+  private shownLift = 0;
   private gameWidth = 0;
   private gameHeight = 0;
 
@@ -86,8 +123,11 @@ export class Hud {
     );
 
     this.createLevelButtons();
+    this.createOutfitButtons();
+    this.setUpHelp();
     this.showLevel(getSelectedLevel());
     this.createPaceButtons();
+    this.setUpSoundButton();
     effort.onChange((event) => {
       switch (event) {
         case "zone":
@@ -96,7 +136,13 @@ export class Hud {
           break;
         case "exhausted":
           this.updatePacePanel();
-          this.say("Out of breath… walking it off", null);
+          this.say("Out of energy! Catching my breath…", null);
+          break;
+        case "walking":
+          this.say("Walking until I recover", null);
+          break;
+        case "rhythm":
+          this.say("Found my rhythm! This saves energy");
           break;
         case "recovered":
           this.updatePacePanel();
@@ -126,6 +172,7 @@ export class Hud {
     this.startCard.hidden = phase !== "ready";
     this.finishCard.hidden = phase !== "finished";
     this.hud.classList.toggle("is-visible", phase === "running");
+    this.helpButton.hidden = phase !== "ready" || countStars() === 0;
     if (phase === "ready") {
       // Best times may have changed since the picker was last shown
       this.showLevel(getSelectedLevel());
@@ -138,13 +185,138 @@ export class Hud {
       button.setAttribute("aria-pressed", String(id === level.id));
     });
     fillText("[data-level-intro]", level.intro);
-    fillText("[data-example='pickup']", level.pickups[0]);
-    fillText("[data-example='setback']", level.setbacks[0]);
+    byId("example-pickups").replaceChildren(
+      createItemCanvas(level.pickups[0], "pickup"),
+      createItemCanvas(level.pickups[1], "high"),
+    );
+    byId("example-setback").replaceChildren(
+      createItemCanvas(level.setbacks[0], "setback"),
+    );
+
+    this.levelButtons.forEach((button, id) => {
+      const earned = loadEarned(id).size;
+      button.querySelector(".level-stars")!.replaceChildren(
+        ...[1, 2, 3].map((count) => createStar(count <= earned)),
+      );
+    });
+    this.showGoals(level);
 
     const best = loadBest(level.id);
     byId("level-best").textContent = best === null
       ? ""
       : `Your best: ${formatDuration(best)}`;
+  }
+
+  // How to play for newcomers, otherwise the stars to earn and the outfits
+  private showGoals(level: Level) {
+    const stars = countStars();
+    const isNew = stars === 0;
+    byId("how-to").hidden = !isNew && !this.isHelpOpen;
+    byId("start-goals").hidden = isNew || this.isHelpOpen;
+    byId("outfit-hint").hidden = isNew || this.isHelpOpen;
+
+    const earned = loadEarned(level.id);
+    byId("goal-list").replaceChildren(
+      ...getGoals(level).map(({ id, label }) => {
+        const item = document.createElement("li");
+        item.append(createStar(earned.has(id)), label);
+        return item;
+      }),
+    );
+
+    byId("star-count").textContent = `${stars} of ${LEVELS.length * 3} stars`;
+    byId("outfit-name").textContent = getOutfit().name;
+    this.outfitButtons.forEach((button, outfit) => {
+      const isLocked = outfit.starsNeeded > stars;
+      button.classList.toggle("is-locked", isLocked);
+      button.querySelector<HTMLElement>(".outfit-price")!.hidden = !isLocked;
+      button.setAttribute("aria-pressed", String(outfit === getOutfit()));
+      button.setAttribute(
+        "aria-label",
+        isLocked ? `Locked: needs ${outfit.starsNeeded} stars` : outfit.name,
+      );
+    });
+  }
+
+  private pickOutfit(outfit: Outfit) {
+    if (outfit.starsNeeded > countStars()) {
+      byId("outfit-name").textContent = `Needs ${outfit.starsNeeded} stars`;
+      return;
+    }
+    selectOutfit(outfit);
+    sound.select();
+    this.showGoals(getSelectedLevel());
+  }
+
+  private createOutfitButtons() {
+    const picker = byId("outfit-picker");
+    OUTFITS.forEach((outfit) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "outfit-button";
+      // Keyboard players use the down arrow; focus would steal Space
+      button.tabIndex = -1;
+
+      const portrait = createPortrait(outfit.id);
+      const price = document.createElement("span");
+      price.className = "outfit-price";
+      price.append(String(outfit.starsNeeded), createStar(true));
+      button.append(portrait, price);
+
+      button.addEventListener("pointerdown", (event) => {
+        // Picking an outfit must not also start the run
+        event.stopPropagation();
+        event.preventDefault();
+        this.pickOutfit(outfit);
+      });
+      picker.appendChild(button);
+      this.outfitButtons.set(outfit, button);
+    });
+  }
+
+  private setUpHelp() {
+    const toggle = () => {
+      this.isHelpOpen = !this.isHelpOpen;
+      this.helpButton.setAttribute("aria-pressed", String(this.isHelpOpen));
+      this.showGoals(getSelectedLevel());
+    };
+    this.helpButton.addEventListener("pointerdown", (event) => {
+      event.stopPropagation();
+      event.preventDefault();
+      toggle();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (runState.phase !== "ready" || event.repeat || countStars() === 0) {
+        return;
+      }
+      if (event.key === "h" || event.key === "H") {
+        toggle();
+      } else if (event.key === "ArrowDown" && !this.isHelpOpen) {
+        event.preventDefault();
+        const unlocked = OUTFITS.filter(({ starsNeeded }) =>
+          starsNeeded <= countStars()
+        );
+        const next = (unlocked.indexOf(getOutfit()) + 1) % unlocked.length;
+        this.pickOutfit(unlocked[next]);
+      }
+    });
+  }
+
+  // Where the best run is now, and how far ahead of it the runner is
+  public showGhost(progress: number | null, secondsBehind: number | null) {
+    this.ghostMarker.hidden = progress === null;
+    if (progress === null || secondsBehind === null) {
+      this.setText(this.ghostGap, "");
+      return;
+    }
+    this.ghostMarker.style.setProperty("--ghost", progress.toFixed(3));
+    const isBehind = secondsBehind > 0;
+    this.setText(
+      this.ghostGap,
+      `${isBehind ? "+" : "−"}${formatDuration(Math.abs(secondsBehind))}`,
+    );
+    this.ghostGap.classList.toggle("is-behind", isBehind);
   }
 
   // Sets up the parts of the HUD that depend on the course
@@ -165,7 +337,10 @@ export class Hud {
     this.updatePacePanel();
   }
 
-  public showResult({ previousBest, isNewBest }: FinishRecord) {
+  public showResult(
+    { previousBest, isNewBest }: FinishRecord,
+    goals: GoalResult,
+  ) {
     const { level } = course;
     const seconds = runState.getRaceSeconds();
     fillText("[data-level-finish]", level.finishTitle);
@@ -175,16 +350,82 @@ export class Hud {
       seconds / level.distanceKm,
     );
 
-    let best = "";
-    if (previousBest !== null) {
-      best = isNewBest
-        ? `New personal best! Previous: ${formatDuration(previousBest)}`
-        : `Your best: ${formatDuration(previousBest)}`;
+    const { newOutfits } = goals;
+    const news: string[] = [];
+    if (newOutfits.length > 0) {
+      const label = newOutfits.length === 1 ? "New outfit" : "New outfits";
+      news.push(`${label}: ${newOutfits.join(", ")}!`);
     }
-    byId("finish-best").textContent = best;
+    if (previousBest !== null) {
+      news.push(
+        isNewBest
+          ? `New personal best! Previous: ${formatDuration(previousBest)}`
+          : `Your best: ${formatDuration(previousBest)}`,
+      );
+    }
+    byId("finish-best").textContent = news.join(" · ");
+    byId("finish-rank").textContent = "";
+    this.showFinishGoals(level, goals);
+    this.prepareShare(level, seconds, goals.met.size);
+
+    byId("finish-stats").textContent = [
+      `In rhythm ${getRhythmPercent()}%`,
+      countOf(runState.pickups, "good habit"),
+      countOf(runState.hits, "setback"),
+    ].join(" · ");
 
     this.showZoneBreakdown();
     byId("finish-tip").textContent = getFinishTip();
+  }
+
+  // Arrives a moment after the results, once the server has checked the run
+  public showRank({ rank, seconds }: Entry, total: number) {
+    if (runState.phase === "finished") {
+      byId("finish-rank").textContent =
+        `Club leaderboard: ${rank} of ${total} with ${formatDuration(seconds)}`;
+    }
+  }
+
+  // Stars met in this run, with the ones earned for the first time popping in
+  private showFinishGoals(level: Level, { met, newlyEarned }: GoalResult) {
+    let order = 0;
+    byId("finish-goals").replaceChildren(
+      ...getGoals(level).map(({ id, shortLabel }) => {
+        const item = document.createElement("li");
+        item.classList.toggle("is-met", met.has(id));
+        if (newlyEarned.has(id)) {
+          item.classList.add("is-new");
+          item.style.setProperty("--order", String(order++));
+        }
+        item.append(createStar(met.has(id)), shortLabel);
+        return item;
+      }),
+    );
+  }
+
+  // Draws the picture right away: phones only open their share menu if
+  // nothing slow happens after the tap
+  private prepareShare(level: Level, seconds: number, stars: number) {
+    const result = { level, seconds, stars };
+    let image: Blob | null = null;
+    createShareImage(result).then((blob) => image = blob);
+
+    this.shareButton.textContent = "Share";
+    this.shareButton.onpointerdown = (event) => event.stopPropagation();
+    this.shareButton.onkeydown = (event) => event.stopPropagation();
+    this.shareButton.onclick = async () => {
+      // Keeping the focus would make Space share again instead of continue
+      this.shareButton.blur();
+      const { isSaved, isCopied } = await shareResult(
+        getShareText(result),
+        image,
+      );
+      const done = [isSaved && "Picture saved", isCopied && "Text copied"]
+        .filter(Boolean);
+      if (done.length > 0) {
+        this.shareButton.textContent = done.join(" · ");
+      }
+    };
   }
 
   // Shows what a pickup or setback teaches, the first time it comes up
@@ -195,6 +436,17 @@ export class Hud {
     byId("item-tip-text").textContent = tip;
     this.tip.classList.add("is-visible");
     this.tipHideAt = getElapsedTime() + tipDuration;
+  }
+
+  // Energy won or lost, floating up beside the runner
+  public showGain(amount: number, name: string, kind: ObstacleKind) {
+    const label = document.createElement("small");
+    label.textContent = getItemTip(name, kind).label;
+    this.gain.replaceChildren(
+      amount > 0 ? `+${amount} ` : `−${-amount} `,
+      label,
+    );
+    this.flash(this.gain, amount > 0 ? "is-up" : "is-down");
   }
 
   // Shows a speech bubble over the runner; null keeps it up until replaced
@@ -214,7 +466,7 @@ export class Hud {
     const hillFactor = mainCharacter.getHillFactor();
     this.setText(
       this.livePace,
-      speed === 0 ? "Waiting" : `${
+      effort.isCatchingBreath ? "Resting" : speed === 0 ? "Waiting" : `${
         formatDuration(PACE_ZONES[effort.zone].secondsPerKm / hillFactor)
       } /km`,
     );
@@ -245,6 +497,14 @@ export class Hud {
       this.shownEnergyLevel = energyLevel;
       this.energy.dataset.level = energyLevel;
     }
+
+    // The bar under the chosen pace fills as the rhythm builds
+    this.pacePanel.style.setProperty("--rhythm", effort.rhythm.toFixed(2));
+    const isInRhythm = effort.isInRhythm();
+    this.setText(this.energyLabel, isInRhythm ? "In rhythm" : "Energy");
+    this.hud.classList.toggle("is-in-rhythm", isInRhythm);
+
+    this.followTerrain();
 
     const now = getElapsedTime();
     if (this.bubbleHideAt !== null && now >= this.bubbleHideAt) {
@@ -277,7 +537,9 @@ export class Hud {
       button.dataset.level = level.id;
       // Keyboard players use the arrow keys; focus would steal Space
       button.tabIndex = -1;
-      button.textContent = level.name;
+      const stars = document.createElement("span");
+      stars.className = "level-stars";
+      button.append(level.name, stars);
       this.levelPicker.appendChild(button);
       this.levelButtons.set(level.id, button);
     });
@@ -292,6 +554,21 @@ export class Hud {
       if (button?.dataset.level) {
         selectLevel(button.dataset.level);
       }
+    });
+  }
+
+  private setUpSoundButton() {
+    const update = () => {
+      this.soundButton.setAttribute("aria-pressed", String(!sound.isMuted));
+    };
+    update();
+    sound.onToggle = update;
+
+    // Muting must not also make the runner jump
+    this.soundButton.addEventListener("pointerdown", (event) => {
+      event.stopPropagation();
+      event.preventDefault();
+      sound.toggleMute();
     });
   }
 
@@ -380,15 +657,28 @@ export class Hud {
     });
   }
 
+  // Keeps the bubble with the runner while a hill moves them up
+  private followTerrain() {
+    const { top, bottom } = getCameraBounds();
+    const lift = terrain.getOffset(getCharacterPosition().x);
+    const pixels = Math.round((lift / (top - bottom)) * this.gameHeight);
+    if (pixels !== this.shownLift) {
+      this.shownLift = pixels;
+      this.positionBubble();
+    }
+  }
+
   // Anchors the bubble above where the runner stands
   private positionBubble() {
     const { left, right, top, bottom } = getCameraBounds();
     const position = getCharacterPosition();
     const x = ((position.x - left) / (right - left)) * this.gameWidth;
     const y = ((top - position.y - bubbleOffsetY) / (top - bottom)) *
-      this.gameHeight;
+      this.gameHeight - this.shownLift;
     this.bubble.style.left = `${x}px`;
     this.bubble.style.top = `${y}px`;
+    this.gain.style.left = `${x}px`;
+    this.gain.style.top = `${y}px`;
   }
 
   private flash(element: HTMLElement, className: string) {
