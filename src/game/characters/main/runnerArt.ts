@@ -170,15 +170,34 @@ export function drawRunnerFrame(pose: Pose, outfit: Outfit): Frame {
       bone(from, elbow, 4, outfit.shirtShade);
       bone(elbow, hand, 4, COLORS.spot);
     }
-    bone(from, elbow, 2, fur);
-    bone(elbow, hand, 2, fur);
+    const sleeve = !outfit.isCoach
+      ? fur
+      : isFar
+      ? outfit.shirtShade
+      : outfit.shirt;
+    bone(from, elbow, 2, sleeve);
+    bone(elbow, hand, 2, sleeve);
+    if (outfit.isCoach) {
+      bone(hand, hand, 2, fur);
+    }
+    if (outfit.isCoach && isFar) {
+      // The stopwatch
+      bone(
+        { x: hand.x + 2, y: hand.y },
+        { x: hand.x + 2, y: hand.y },
+        3,
+        "#f8f9fa",
+      );
+      dot(hand.x + 2, hand.y, COLORS.outline);
+      dot(hand.x + 2, hand.y - 2, "#e03131");
+    }
     bone(
       from,
       reach(from, arm.swing, 1.5),
       3,
       isFar ? outfit.shirtShade : outfit.shirtLight,
     );
-    if (!isFar) {
+    if (!isFar && !outfit.isCoach) {
       dot(elbow.x, elbow.y, COLORS.spot);
     }
   };
@@ -186,8 +205,12 @@ export function drawRunnerFrame(pose: Pose, outfit: Outfit): Frame {
   const drawLeg = (leg: Limb, isFar: boolean) => {
     const from = { x: hip.x + (isFar ? 1 : 0), y: hip.y };
     const { knee, ankle, footAngle } = getLeg(from, leg);
-    const fur = isFar ? COLORS.furShade : COLORS.fur;
-    bone(knee, ankle, 2, fur);
+    const fur = outfit.isCoach
+      ? isFar ? outfit.shortsShade : outfit.shorts
+      : isFar
+      ? COLORS.furShade
+      : COLORS.fur;
+    bone(knee, ankle, outfit.isCoach ? 3 : 2, fur);
     bone(from, knee, 3, fur);
     bone(
       from,
@@ -195,7 +218,7 @@ export function drawRunnerFrame(pose: Pose, outfit: Outfit): Frame {
       4,
       isFar ? outfit.shortsShade : outfit.shorts,
     );
-    if (!isFar) {
+    if (!isFar && !outfit.isCoach) {
       dot(knee.x, knee.y, COLORS.spot);
     }
     // Shoe: flat on the ground, or pointing down when kicked back
@@ -231,7 +254,17 @@ export function drawRunnerFrame(pose: Pose, outfit: Outfit): Frame {
     outfit.shorts,
   );
   const chest = reach(hip, 180 - pose.lean, TORSO * 0.55);
-  for (let y = 0; y < 3; y++) {
+  if (outfit.isCoach) {
+    // The whistle on its cord
+    bone({ x: shoulder.x + 1, y: shoulder.y }, chest, 1, "#e03131");
+    bone(
+      { x: chest.x + 1, y: chest.y + 1 },
+      { x: chest.x + 2, y: chest.y + 1 },
+      2,
+      "#f8f9fa",
+    );
+  }
+  for (let y = 0; y < 3 && !outfit.isCoach; y++) {
     for (let x = 0; x < 4; x++) {
       dot(
         Math.round(chest.x) + x,
@@ -342,7 +375,10 @@ export type RunnerAnimation =
   | "jump"
   | "tired"
   | "breathless"
-  | "cheer";
+  | "cheer"
+  // For the coach
+  | "signal"
+  | "calm";
 
 // Frames where a foot lands, for dust and footsteps
 export const STEP_FRAMES = [0, 4];
@@ -422,6 +458,25 @@ const POSES: Record<RunnerAnimation, () => Pose[]> = {
       headDrop: 1 + drop,
       tailLift: -8,
       head: i < 2 ? HEAD_OPEN_MOUTH : HEAD,
+    })),
+  // One arm straight up, eyes on the stopwatch: here it comes
+  signal: () =>
+    [0, 1, 2, 3].map((i) => ({
+      ...standing,
+      nearArm: { swing: -158 - (i % 2) * 6, bend: -8 },
+      farArm: { swing: 30, bend: 75 },
+      armStretch: 3,
+      phase: i / 4,
+      headDrop: i % 2,
+    })),
+  // Both arms pressing down: take it easy
+  calm: () =>
+    [0, 1, 2, 1].map((i, frame) => ({
+      ...standing,
+      nearArm: { swing: 78 - i * 14, bend: 8 },
+      farArm: { swing: 84 - i * 14, bend: 8 },
+      phase: frame / 4,
+      head: HEAD_OPEN_MOUTH,
     })),
   // Hopping with both arms up
   cheer: () =>

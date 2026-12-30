@@ -6,16 +6,22 @@ import { addResizeCallback } from "./helper/resizeCallback.ts";
 import { mainCharacter } from "./characters/main/mainCharacter.ts";
 import { effort } from "./effort.ts";
 import { getFinishTip, getRhythmPercent, getZoneShares } from "./coach.ts";
-import { course } from "./course.ts";
+import { course, getPaceZones } from "./course.ts";
 import {
   getOutfit,
   Outfit,
   OUTFITS,
   selectOutfit,
 } from "./characters/main/outfits.ts";
-import { CLUB_LINKS, describeClubRun, describeNextRun } from "./club.ts";
+import {
+  CLUB_LINKS,
+  describeClubRun,
+  describeNextRun,
+  getCoach,
+} from "./club.ts";
+import { Speech } from "./decoration/coach.ts";
 import { finalPush } from "./finalPush.ts";
-import { intervals } from "./intervals.ts";
+import { intervals, TURBO_SHARE } from "./intervals.ts";
 import { countStars, getGoals, GoalResult, loadEarned } from "./goals.ts";
 import { getItemTip } from "./items.ts";
 import { Entry } from "./leaderboard.ts";
@@ -25,7 +31,6 @@ import { ObstacleKind } from "./obstacles/interfaces.ts";
 import {
   formatDuration,
   PACE_ZONE_ORDER,
-  PACE_ZONES,
   PaceZone,
 } from "./pace.ts";
 import { FinishRecord, loadBest } from "./personalBest.ts";
@@ -88,6 +93,9 @@ export class Hud {
   private pacePanel = byId("pace-panel");
   private paceTitle = byId("pace-title");
   private bubble = byId("bubble");
+  private coachBubble = byId("coach-bubble");
+  private coachBubbleWidth = 0;
+  private cue = byId("cue");
   private tip = byId("item-tip");
   private gain = byId("energy-gain");
   private soundButton = byId("sound-button");
@@ -118,14 +126,6 @@ export class Hud {
   private gameHeight = 0;
 
   constructor() {
-    document.querySelectorAll<HTMLElement>("[data-zone-badge]").forEach(
-      (element) => {
-        const zone = element.dataset.zoneBadge as PaceZone;
-        const { label, secondsPerKm } = PACE_ZONES[zone];
-        element.textContent = `${label} ${formatDuration(secondsPerKm)}`;
-      },
-    );
-
     this.createLevelButtons();
     this.createOutfitButtons();
     this.setUpHelp();
@@ -137,7 +137,7 @@ export class Hud {
       switch (event) {
         case "zone":
           this.updatePacePanel();
-          this.say(PACE_ZONES[effort.zone].feeling);
+          this.say(course.paceZones[effort.zone].feeling);
           break;
         case "exhausted":
           this.updatePacePanel();
@@ -195,6 +195,7 @@ export class Hud {
       button.setAttribute("aria-pressed", String(id === level.id));
     });
     fillText("[data-level-intro]", level.intro);
+    this.showPaceExample(level);
     byId("example-pickups").replaceChildren(
       createItemCanvas(level.pickups[0], "pickup"),
       createItemCanvas(level.pickups[1], "high"),
@@ -215,6 +216,16 @@ export class Hud {
     byId("level-best").textContent = best === null
       ? ""
       : `Your best: ${formatDuration(best)}`;
+  }
+
+  private showPaceExample(level: Level) {
+    const zone: PaceZone = level.intervals ? "fast" : "easy";
+    const { label, secondsPerKm } = getPaceZones(level)[zone];
+    const badge = byId("example-pace");
+    badge.dataset.zone = zone;
+    badge.textContent = `${label} ${formatDuration(secondsPerKm)}`;
+    byId("how-to-turbo").hidden = !level.intervals;
+    byId("how-to-pace").hidden = Boolean(level.intervals);
   }
 
   // How to play for newcomers, otherwise the stars to earn; and the outfits
@@ -348,9 +359,31 @@ export class Hud {
     if (hasHills) {
       this.drawElevation();
     }
+    this.setUpPaceButtons();
     this.setUpRepeats();
     this.shownHillFactor = 0;
     this.updatePacePanel();
+  }
+
+  // Tells what to do now on interval runs, big and in the middle. The bar
+  // fills while in Turbo; past the mark, the repeat counts
+  private updateCue() {
+    const cue = intervals.getCue();
+    this.cue.hidden = cue === null;
+    if (cue === null) {
+      return;
+    }
+    if (this.cue.dataset.kind !== cue.kind) {
+      this.cue.dataset.kind = cue.kind;
+    }
+    this.setText(byId("cue-speaker"), getCoach(course.level.clubRun) ?? "");
+    this.setText(byId("cue-text"), cue.text);
+    const share = intervals.getTurboShare();
+    byId("cue-bar").hidden = share === null;
+    if (share !== null) {
+      byId("cue-fill").style.transform = `scaleX(${Math.min(1, share)})`;
+      this.cue.classList.toggle("is-enough", share >= TURBO_SHARE);
+    }
   }
 
   // A box for every repeat, and where to go fast along the course
@@ -360,6 +393,7 @@ export class Hud {
       ? repeats
       : [...repeats, { startUnits: pushUnits, endUnits: goalUnits }];
     byId("hud-intervals").hidden = repeats.length === 0;
+    byId("cue-mark").style.left = `${TURBO_SHARE * 100}%`;
     this.repeatBoxes = repeats.map(() => document.createElement("span"));
     byId("hud-repeat-boxes").replaceChildren(...this.repeatBoxes);
     byId("hud-repeats").replaceChildren(
@@ -423,14 +457,14 @@ export class Hud {
 
     byId("finish-stats").textContent = [
       level.intervals
-        ? `Fast repeats ${intervals.countDone()} of ${level.intervals.repeats}`
+        ? `Turbo repeats ${intervals.countDone()} of ${level.intervals.repeats}`
         : `In rhythm ${getRhythmPercent()}%`,
       countOf(runState.pickups, "good habit"),
       countOf(runState.hits, "setback"),
     ].join(" · ");
 
     byId("invite-text").textContent = level.clubRun
-      ? `Now run it for real: ${describeClubRun(level.clubRun)}. New runners welcome!`
+      ? `Now run it for real${describeClubRun(level.clubRun)}. New runners welcome!`
       : `Run with us in Eindhoven: ${describeNextRun()}. New runners welcome!`;
 
     this.showZoneBreakdown();
@@ -531,6 +565,23 @@ export class Hud {
     this.bubbleHideAt = seconds === null ? null : getElapsedTime() + seconds;
   }
 
+  // A bubble that moves along with the coach beside the track
+  public showCoachSpeech(speech: Speech | null) {
+    this.coachBubble.classList.toggle("is-visible", speech !== null);
+    if (speech === null) {
+      return;
+    }
+    if (this.shownText.get(this.coachBubble) !== speech.text) {
+      this.setText(this.coachBubble, speech.text);
+      this.coachBubbleWidth = this.coachBubble.offsetWidth;
+    }
+    const { x, y } = this.toPixels(speech.x, speech.y);
+    // Fully in view as soon as the coach is
+    const furthest = this.gameWidth - this.coachBubbleWidth * 0.95;
+    this.coachBubble.style.left = `${Math.min(x, furthest)}px`;
+    this.coachBubble.style.top = `${y}px`;
+  }
+
   public update() {
     this.setText(this.distanceText, runState.getDistanceKm().toFixed(1));
     this.distanceFill.style.transform = `scaleX(${runState.getProgress()})`;
@@ -542,7 +593,7 @@ export class Hud {
     this.setText(
       this.livePace,
       effort.isCatchingBreath ? "Resting" : speed === 0 ? "Waiting" : `${
-        formatDuration(PACE_ZONES[effort.zone].secondsPerKm / hillFactor)
+        formatDuration(course.paceZones[effort.zone].secondsPerKm / hillFactor)
       } /km`,
     );
     if (hillFactor !== this.shownHillFactor) {
@@ -562,6 +613,7 @@ export class Hud {
     }
 
     this.updateRepeats();
+    this.updateCue();
 
     const energyShare = effort.getEnergyShare();
     this.energyFill.style.transform = `scaleX(${energyShare})`;
@@ -652,17 +704,18 @@ export class Hud {
   private createPaceButtons() {
     // Fastest on top, like a gear lever
     [...PACE_ZONE_ORDER].reverse().forEach((zone) => {
-      const { label } = PACE_ZONES[zone];
       const button = document.createElement("button");
       button.type = "button";
       button.className = "pace-button";
       button.dataset.zone = zone;
       // Keyboard players use the arrow keys; focus would steal Space
       button.tabIndex = -1;
-      button.innerHTML = `<span>${label}</span><span class="pace-time"></span>`;
+      button.innerHTML = 
+        `<span class="pace-name"></span><span class="pace-time"></span>`;
       this.pacePanel.appendChild(button);
       this.paceButtons.set(zone, button);
     });
+    this.setUpPaceButtons();
     this.updatePaceTimes(1);
 
     // Picking a pace must not also make the runner jump
@@ -678,11 +731,21 @@ export class Hud {
     });
   }
 
+  // Shows the paces of this run; interval runs have two of their own
+  private setUpPaceButtons() {
+    const { paceOrder, paceZones } = course;
+    this.pacePanel.classList.toggle("has-two", paceOrder.length === 2);
+    this.paceButtons.forEach((button, zone) => {
+      button.hidden = !paceOrder.includes(zone);
+      button.querySelector(".pace-name")!.textContent = paceZones[zone].label;
+    });
+  }
+
   // Same effort, different pace: uphill every button shows a slower time
   private updatePaceTimes(hillFactor: number) {
     this.paceButtons.forEach((button, zone) => {
       button.querySelector(".pace-time")!.textContent = formatDuration(
-        PACE_ZONES[zone].secondsPerKm / hillFactor,
+        course.paceZones[zone].secondsPerKm / hillFactor,
       );
     });
   }
@@ -727,7 +790,7 @@ export class Hud {
 
       const item = document.createElement("span");
       item.dataset.zone = zone;
-      item.textContent = `${PACE_ZONES[zone].label} ${
+      item.textContent = `${course.paceZones[zone].label} ${
         Math.round(shares[zone] * 100)
       }%`;
       legend.appendChild(item);
@@ -747,15 +810,22 @@ export class Hud {
 
   // Anchors the bubble above where the runner stands
   private positionBubble() {
-    const { left, right, top, bottom } = getCameraBounds();
     const position = getCharacterPosition();
-    const x = ((position.x - left) / (right - left)) * this.gameWidth;
-    const y = ((top - position.y - bubbleOffsetY) / (top - bottom)) *
-      this.gameHeight - this.shownLift;
+    const spot = this.toPixels(position.x, position.y + bubbleOffsetY);
+    const { x } = spot;
+    const y = spot.y - this.shownLift;
     this.bubble.style.left = `${x}px`;
     this.bubble.style.top = `${y}px`;
     this.gain.style.left = `${x}px`;
     this.gain.style.top = `${y}px`;
+  }
+
+  private toPixels(worldX: number, worldY: number) {
+    const { left, right, top, bottom } = getCameraBounds();
+    return {
+      x: ((worldX - left) / (right - left)) * this.gameWidth,
+      y: ((top - worldY) / (top - bottom)) * this.gameHeight,
+    };
   }
 
   private flash(element: HTMLElement, className: string) {

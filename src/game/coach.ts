@@ -1,3 +1,4 @@
+import { getCoach } from "./club.ts";
 import { course } from "./course.ts";
 import { effort } from "./effort.ts";
 import { finalPush } from "./finalPush.ts";
@@ -39,11 +40,12 @@ export function getFinishTip() {
   const waitingShare = effort.waitingSeconds / runState.getElapsed();
 
   if (course.level.intervals) {
+    const coach = getCoach(course.level.clubRun) ?? "Next time";
     return exhaustions > 0
-      ? "Out of breath? Walk the rests, so there's energy for the next repeat."
+      ? `${coach}: Chill at the two short whistles to save some.`
       : intervals.countDone() < getRepeatsForStar(course.level)
-      ? "Go Fast from the start of each repeat, and save your breath in the rests."
-      : "Fast repeats, easy rests. One session like this a week is plenty.";
+      ? `${coach}: Turbo from the long whistle to the two short ones.`
+      : `${coach}: Fast repeats, slow rests. Once a week is plenty.`;
   }
   if (course.level.pushKm) {
     return !finalPush.wasEasyBefore()

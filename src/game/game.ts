@@ -6,10 +6,12 @@ import {
   HillSigns,
   PaceSigns,
   TrafficLights,
+  TurboLanes,
 } from "./decoration/courseMarkers.ts";
 import { Landmarks } from "./decoration/landmarks.ts";
 import { Crowd } from "./decoration/crowd.ts";
 import { Cafe } from "./decoration/cafe.ts";
+import { Coach } from "./decoration/coach.ts";
 import { atmosphere } from "./background/atmosphere.ts";
 import { effects } from "./effects/effects.ts";
 import { sound } from "./sound.ts";
@@ -39,6 +41,7 @@ const leaderboardPanel = new LeaderboardPanel();
 const finishLine = new FinishLine();
 const crowd = new Crowd();
 const cafe = new Cafe();
+const coach = new Coach();
 const ghost = new Ghost();
 const group = new RunningGroup((message) => hud.say(message));
 // World units before the finish where the crowd starts to cheer
@@ -50,6 +53,7 @@ let isLastStretch = false;
 const trafficLights = new TrafficLights();
 const hillSigns = new HillSigns();
 const paceSigns = new PaceSigns();
+const turboLanes = new TurboLanes();
 const landmarks = new Landmarks((message) => hud.say(message));
 landmarks.reset(getSelectedLevel());
 
@@ -63,7 +67,7 @@ const obstracleManager = new ObstacleManager((obstacle) => {
     sound.hit();
   }
   hud.showGain(obstacle.energy, obstacle.name, obstacle.kind);
-  if (!tipsShown.has(obstacle.name)) {
+  if (!tipsShown.has(obstacle.name) && !intervals.isBusy()) {
     tipsShown.add(obstacle.name);
     hud.showTip(obstacle.name, obstacle.kind);
   }
@@ -116,24 +120,32 @@ onLevelChange((level) => {
 });
 
 intervals.onEvent((event) => {
-  const number = intervals.getNumber();
   switch (event) {
-    case "ready":
-      hud.say(`Repeat ${number} coming up: get ready!`);
+    case "count":
+      sound.countdown();
       break;
-    case "fast":
-      sound.greenLight();
-      hud.say(`Repeat ${number}: go fast!`);
+    case "turbo":
+      sound.turboWhistle();
       break;
     case "done":
-      sound.rhythm();
-      hud.say("Good one! Walk or jog now");
+      sound.chillWhistle();
+      sound.rhythm(0.5);
       break;
     case "missed":
-      hud.say("Rest now, then go faster");
+      sound.chillWhistle();
+      break;
+    case "late":
+      hud.say("Turbo now!");
+      break;
+    case "early":
+      hud.say(
+        intervals.getLabel() === "Cool-down"
+          ? "Done with Turbo: cooling down"
+          : "Chill! Save it for the next one",
+      );
       break;
     case "cooldown":
-      hud.say("That was the last one! Easy to the finish", 3);
+      hud.say("All six! Chill to the finish", 3);
       break;
   }
 });
@@ -161,6 +173,8 @@ runState.onPhaseChange((phase) => {
     trafficLights.reset();
     hillSigns.reset();
     paceSigns.reset();
+    turboLanes.reset();
+    coach.reset();
     intervals.reset();
     finalPush.reset();
     landmarks.reset(course.level);
@@ -285,9 +299,12 @@ addFrameCallback(() => {
   trafficLights.update();
   hillSigns.update();
   paceSigns.update();
+  turboLanes.update();
   landmarks.update();
   crowd.update();
   cafe.update();
+  coach.update();
+  hud.showCoachSpeech(coach.getSpeech());
   finishLine.update();
   effects.update();
   hud.update();

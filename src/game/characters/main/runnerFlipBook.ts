@@ -36,6 +36,8 @@ export function createRunnerFlipBook(
   animation: RunnerAnimation,
   duration: number,
   fixedOutfit?: Outfit,
+  // Everyone is drawn facing right
+  isFacingLeft = false,
 ) {
   const canvas = document.createElement("canvas");
   const frameCount = drawRunnerAnimation(animation, getOutfit()).length;
@@ -51,7 +53,11 @@ export function createRunnerFlipBook(
   const paint = (outfit: Outfit) => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawRunnerAnimation(animation, outfit).forEach((frame, i) => {
-      paintFrame(ctx, frame, i * FRAME_SIZE);
+      paintFrame(
+        ctx,
+        isFacingLeft ? frame.map((row) => [...row].reverse()) : frame,
+        i * FRAME_SIZE,
+      );
     });
     texture.needsUpdate = true;
   };

@@ -87,6 +87,8 @@ export class Spawner {
     const pattern = pickPattern(
       difficulty,
       slowest < MIN_SPEED_FOR_WIDE_PATTERNS,
+      // In a Turbo repeat the pace is challenge enough
+      course.isInRepeat(startUnits),
     );
     const endUnits = startUnits + getPatternLength(pattern);
 

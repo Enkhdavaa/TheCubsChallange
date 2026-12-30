@@ -18,6 +18,8 @@ export interface ParticleOptions {
   color: string;
   // True for bits lying in the world, which the runner leaves behind
   isOnGround?: boolean;
+  // Times wider than high, for streaks
+  stretch?: number;
   // Flips over while falling, like paper
   isFluttering?: boolean;
 }
@@ -82,11 +84,16 @@ class Particles {
         deltaTime;
       particle.y += particle.speedY * deltaTime;
 
-      const { x, y, size, age, life, phase, isFluttering } = particle;
+      const { x, y, size, age, life, phase, isFluttering, stretch = 1 } =
+        particle;
       const left = 1 - age / life;
       const scale = size * Math.min(1, left * 2);
       const flip = isFluttering ? Math.abs(Math.cos(age * 9 + phase)) : 1;
-      this.matrix.makeScale(scale, scale * Math.max(0.2, flip), 1);
+      this.matrix.makeScale(
+        scale * stretch,
+        scale * Math.max(0.2, flip),
+        1,
+      );
       this.matrix.setPosition(x, y + terrain.getOffset(x), z);
       this.mesh.setMatrixAt(i, this.matrix);
       this.mesh.setColorAt(i, this.color.set(particle.color));

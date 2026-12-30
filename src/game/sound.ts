@@ -17,6 +17,8 @@ interface Tone {
   type?: OscillatorType;
   // Seconds from now
   delay?: number;
+  // Hz the pitch wobbles up and down, like the pea in a whistle
+  trill?: number;
 }
 
 interface Noise {
@@ -170,7 +172,7 @@ class Sound {
   }
 
   // Settling into a pace
-  public rhythm() {
+  public rhythm(delay = 0) {
     this.play(() => {
       [G5, C6, E6].forEach((from, i) => {
         this.tone({
@@ -178,9 +180,27 @@ class Sound {
           duration: 0.12,
           volume: 0.25,
           type: "triangle",
-          delay: i * 0.08,
+          delay: delay + i * 0.08,
         });
       });
+    });
+  }
+
+  // One quiet beep per count, so the whistle stands out
+  public countdown() {
+    this.play(() => this.tone({ from: C5, duration: 0.09, volume: 0.25 }));
+  }
+
+  // One long, sharp blow: go
+  public turboWhistle() {
+    this.play(() => this.whistle(2700, 0.6, 0.4));
+  }
+
+  // Two short, softer ones: ease off
+  public chillWhistle() {
+    this.play(() => {
+      this.whistle(2150, 0.14, 0.25);
+      this.whistle(2150, 0.18, 0.25, 0.22);
     });
   }
 
@@ -287,9 +307,28 @@ class Sound {
     }).catch(() => {});
   }
 
+  // A coach's whistle: a high wobbling note with some breath in it
+  private whistle(from: number, duration: number, volume: number, delay = 0) {
+    this.tone({ from, duration, volume, type: "sine", delay, trill: 140 });
+    this.noise({
+      from,
+      duration,
+      volume: volume * 0.5,
+      filter: "bandpass",
+      delay,
+    });
+  }
+
   private tone(
-    { from, to = from, duration, volume = 0.5, type = "square", delay = 0 }:
-      Tone,
+    {
+      from,
+      to = from,
+      duration,
+      volume = 0.5,
+      type = "square",
+      delay = 0,
+      trill = 0,
+    }: Tone,
   ) {
     const start = this.context!.currentTime + delay;
     const oscillator = this.context!.createOscillator();
@@ -297,6 +336,16 @@ class Sound {
     oscillator.frequency.setValueAtTime(from, start);
     oscillator.frequency.exponentialRampToValueAtTime(to, start + duration);
     oscillator.connect(this.createFade(start, duration, volume, 0.005));
+    if (trill > 0) {
+      const wobble = this.context!.createOscillator();
+      const depth = this.context!.createGain();
+      wobble.frequency.value = 32;
+      depth.gain.value = trill;
+      wobble.connect(depth);
+      depth.connect(oscillator.frequency);
+      wobble.start(start);
+      wobble.stop(start + duration);
+    }
     oscillator.start(start);
     oscillator.stop(start + duration);
   }

@@ -14,6 +14,8 @@ interface ClubRun {
   day: string;
   time: string;
   description: string;
+  // Who leads it, if that's always the same person
+  coach?: string;
 }
 
 const CLUB_RUNS: Record<ClubRunId, ClubRun> = {
@@ -22,6 +24,7 @@ const CLUB_RUNS: Record<ClubRunId, ClubRun> = {
     day: "Tuesday",
     time: "19:00",
     description: "5 km of intervals",
+    coach: "Yves",
   },
   thursday: {
     weekday: 4,
@@ -49,8 +52,15 @@ function describe({ day, time, description }: ClubRun) {
   return `every ${day} ${time}, ${description}`;
 }
 
+// "Coach Yves", or null when the run has no fixed coach
+export function getCoach(id?: ClubRunId) {
+  const name = id && CLUB_RUNS[id].coach;
+  return name ? `Coach ${name}` : null;
+}
+
 export function describeClubRun(id: ClubRunId) {
-  return describe(CLUB_RUNS[id]);
+  const coach = getCoach(id);
+  return `${coach ? ` with ${coach}` : ""}: ${describe(CLUB_RUNS[id])}`;
 }
 
 export function describeNextRun(now = new Date()) {

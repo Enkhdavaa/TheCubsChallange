@@ -1,6 +1,6 @@
 import { Course, getHillSpeedFactor } from "../game/course.ts";
 import { Level } from "../game/levels.ts";
-import { getWorldSpeed, PACE_ZONES, PaceZone } from "../game/pace.ts";
+import { getWorldSpeed, PaceZone } from "../game/pace.ts";
 
 // Checks that a run could really have been played: nobody moves faster than
 // the game allows, and running fast takes energy that has to come from
@@ -35,29 +35,39 @@ const rhythmEnergy = 4;
 const restingEnergy = 20;
 
 // Speed on the flat, and the energy won or lost per second at that speed
-const EFFORT_POINTS = [
-  { speed: 0, energy: restingEnergy },
-  ...(["walk", "easy", "steady", "fast"] as PaceZone[]).map((zone) => ({
-    speed: getWorldSpeed(zone),
-    energy: PACE_ZONES[zone].energyPerSecond + rhythmEnergy,
-  })),
-];
+interface EffortPoint {
+  speed: number;
+  energy: number;
+}
 
-function getEnergyPerSecond(speed: number) {
-  for (let i = 1; i < EFFORT_POINTS.length; i++) {
-    const [from, to] = [EFFORT_POINTS[i - 1], EFFORT_POINTS[i]];
+function getEffortPoints(course: Course): EffortPoint[] {
+  // Walking is always possible: it's what happens when out of breath
+  const zones = new Set<PaceZone>(["walk", ...course.paceOrder]);
+  return [
+    { speed: 0, energy: restingEnergy },
+    ...[...zones].map((zone) => ({
+      speed: getWorldSpeed(zone),
+      energy: course.paceZones[zone].energyPerSecond + rhythmEnergy,
+    })),
+  ];
+}
+
+function getEnergyPerSecond(effortPoints: EffortPoint[], speed: number) {
+  for (let i = 1; i < effortPoints.length; i++) {
+    const [from, to] = [effortPoints[i - 1], effortPoints[i]];
     if (speed <= to.speed) {
       const share = (speed - from.speed) / (to.speed - from.speed);
       return from.energy + (to.energy - from.energy) * share;
     }
   }
-  return EFFORT_POINTS[EFFORT_POINTS.length - 1].energy;
+  return effortPoints[effortPoints.length - 1].energy;
 }
 
 // Why the run can't be real, or null when it can
 export function findProblem(level: Level, run: RunReport): string | null {
   const { seconds, distances, pickups } = run;
   const course = new Course(level);
+  const effortPoints = getEffortPoints(course);
   const fastest = getWorldSpeed("fast");
   const expectedSamples = Math.floor(seconds / SAMPLE_SECONDS) + 1;
 
@@ -98,7 +108,7 @@ export function findProblem(level: Level, run: RunReport): string | null {
     }
     if (duration > 0) {
       energy += duration *
-        getEnergyPerSecond(units / duration / hillFactor);
+        getEnergyPerSecond(effortPoints, units / duration / hillFactor);
     }
   }
 

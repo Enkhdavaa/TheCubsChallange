@@ -22,6 +22,8 @@ export interface Outfit {
   shoe: string;
   shoeShade: string;
   headwear?: Headwear;
+  // A tracksuit, whistle and stopwatch instead of a race number
+  isCoach?: boolean;
 }
 
 // In the order they unlock

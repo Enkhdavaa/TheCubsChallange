@@ -62,6 +62,15 @@
           </div>
         </div>
 
+        <div class="cue" id="cue" hidden>
+          <div class="cue-speaker" id="cue-speaker"></div>
+          <div class="cue-text" id="cue-text" role="status"></div>
+          <div class="cue-bar" id="cue-bar" hidden>
+            <div class="cue-fill" id="cue-fill"></div>
+            <div class="cue-mark" id="cue-mark"></div>
+          </div>
+        </div>
+
         <div class="item-tip" id="item-tip" role="status">
           <span class="item-tip-label" id="item-tip-label"></span>
           <span id="item-tip-text"></span>
@@ -73,6 +82,7 @@
 
         <div class="energy-gain" id="energy-gain" aria-hidden="true"></div>
         <div class="bubble" id="bubble"></div>
+        <div class="bubble coach-bubble" id="coach-bubble" aria-hidden="true"></div>
       </div>
 
       <button
@@ -141,8 +151,9 @@
           <p class="intro" data-level-intro></p>
           <ul class="legend" id="how-to">
             <li>
-              <span class="badge" data-zone="easy" data-zone-badge="easy"></span>
-              <span>Pick a pace<span class="keys-hint"> <kbd>←</kbd> <kbd>→</kbd></span>. Keep it to save energy.</span>
+              <span class="badge" id="example-pace"></span>
+              <span id="how-to-turbo">Turbo<span class="keys-hint"> <kbd>→</kbd></span> at the long whistle, Chill<span class="keys-hint"> <kbd>←</kbd></span> at two short ones.</span>
+              <span id="how-to-pace">Pick a pace<span class="keys-hint"> <kbd>←</kbd> <kbd>→</kbd></span>. Keep it to save energy.</span>
             </li>
             <li>
               <span class="item-examples" id="example-pickups"></span>

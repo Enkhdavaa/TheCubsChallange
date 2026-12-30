@@ -1,4 +1,4 @@
-import type { ClubRunId } from "./club.ts";
+import { ClubRunId, getCoach } from "./club.ts";
 import { readItem, writeItem } from "./helper/storage.ts";
 import { SETTINGS } from "./settings.ts";
 
@@ -105,12 +105,12 @@ export const LEVELS: Level[] = [
     scenery: "track",
     timeScale: 1,
     difficulty: { start: 0, finish: 0.4 },
-    // Together with a cool-down of 0.6 km this makes 5 km
-    intervals: { warmUpKm: 1, repeats: 6, fastKm: 0.4, restKm: 0.2 },
+    // Together with a cool-down of 0.3 km this makes 5 km
+    intervals: { warmUpKm: 0.8, repeats: 6, fastKm: 0.4, restKm: 0.3 },
     clubRun: "tuesday",
-    greeting: "Easy first: warming up",
+    greeting: "Hi Yves!",
     intro:
-      "Intervals make you faster. Warm up, then run 6 repeats of 400 m Fast. Walk or jog the 200 m in between: the rest is part of the training.",
+      `${getCoach("tuesday")} has 6 times 400 m in Turbo for you, with a slow jog to Chill in between. Go fast, but save some for all six.`,
     finishTitle: "Turbo Tuesday done!",
     typicalFinish:
       "With intervals the repeats count, not the total time.",

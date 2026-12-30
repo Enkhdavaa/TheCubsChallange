@@ -1,4 +1,10 @@
 import { getSelectedLevel, Level } from "./levels.ts";
+import {
+  INTERVAL_ZONE_ORDER,
+  INTERVAL_ZONES,
+  PACE_ZONE_ORDER,
+  PACE_ZONES,
+} from "./pace.ts";
 import { SETTINGS } from "./settings.ts";
 
 export interface Stretch {
@@ -18,6 +24,11 @@ export function getMetersPerUnit(level: Level) {
   return SETTINGS.METERS_PER_UNIT * level.timeScale;
 }
 
+// What each pace is called and costs on a run
+export function getPaceZones(level: Level) {
+  return level.intervals ? INTERVAL_ZONES : PACE_ZONES;
+}
+
 // The route of one run in world units: its length, crossings and hills
 export class Course {
   public metersPerUnit = SETTINGS.METERS_PER_UNIT;
@@ -26,6 +37,9 @@ export class Course {
   public stretches: Stretch[] = [];
   // The parts of an interval run to run fast
   public repeats: Repeat[] = [];
+  public paceZones = PACE_ZONES;
+  // The paces to pick from, slowest to fastest
+  public paceOrder = PACE_ZONE_ORDER;
   // Where to speed up for the last part
   public pushUnits: number | null = null;
 
@@ -40,6 +54,9 @@ export class Course {
     this.lightUnits = (level.trafficLightsKm ?? []).map((km) =>
       this.unitsFromKm(km)
     );
+
+    this.paceZones = getPaceZones(level);
+    this.paceOrder = level.intervals ? INTERVAL_ZONE_ORDER : PACE_ZONE_ORDER;
 
     this.pushUnits = level.pushKm === undefined
       ? null
@@ -76,6 +93,12 @@ export class Course {
 
   public getGrade(units: number) {
     return this.getStretch(units)?.grade ?? 0;
+  }
+
+  public isInRepeat(units: number) {
+    return this.repeats.some(({ startUnits, endUnits }) =>
+      units >= startUnits && units < endUnits
+    );
   }
 
   // True when no crossing or finish line is within the stretch of road

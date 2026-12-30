@@ -4,6 +4,7 @@ import { getCameraBounds } from "../camera.ts";
 import { course } from "../course.ts";
 import { createPixelArtTexture } from "../helper/pixelArt.ts";
 import { PIXEL_FONT } from "../helper/pixelFont.ts";
+import { intervals } from "../intervals.ts";
 import { getCharacterPosition, ROAD_BACK_Y } from "../positions.ts";
 import { runState } from "../runState.ts";
 
@@ -204,7 +205,8 @@ function createBoardTexture(text: string, color: string, textColor: string) {
   rect(1, 1, 28, 12, "#f1f3f5");
   rect(2, 2, 26, 10, color);
 
-  ctx.font = `${9 * scale}px ${PIXEL_FONT}`;
+  // Long words a bit smaller, to stay inside the rim
+  ctx.font = `${(text.length > 4 ? 8 : 9) * scale}px ${PIXEL_FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = textColor;
@@ -220,7 +222,7 @@ function createBoardTexture(text: string, color: string, textColor: string) {
 export class PaceSigns {
   private signs: { units: number; sprite: THREE.Sprite }[] = [];
   private textures:
-    | { fast: THREE.Texture; rest: THREE.Texture; push: THREE.Texture }
+    | { turbo: THREE.Texture; chill: THREE.Texture; push: THREE.Texture }
     | null = null;
 
   public reset() {
@@ -232,14 +234,14 @@ export class PaceSigns {
     }
     // Drawn the first time they're needed, when the font has loaded
     this.textures ??= {
-      fast: createBoardTexture("FAST", "#c92a2a", "#ffffff"),
-      rest: createBoardTexture("REST", "#2b8a3e", "#ffffff"),
+      turbo: createBoardTexture("TURBO", "#c92a2a", "#ffffff"),
+      chill: createBoardTexture("CHILL", "#2b8a3e", "#ffffff"),
       push: createBoardTexture("1 KM", "#f59f00", "#10131c"),
     };
-    const { fast, rest, push } = this.textures;
+    const { turbo, chill, push } = this.textures;
     this.signs = repeats.flatMap(({ startUnits, endUnits }) => [
-      { units: startUnits, sprite: createSprite(fast) },
-      { units: endUnits, sprite: createSprite(rest) },
+      { units: startUnits, sprite: createSprite(turbo) },
+      { units: endUnits, sprite: createSprite(chill) },
     ]);
     if (pushUnits !== null) {
       this.signs.push({ units: pushUnits, sprite: createSprite(push) });
@@ -250,6 +252,51 @@ export class PaceSigns {
   public update() {
     this.signs.forEach(({ units, sprite }) => {
       placeOnCourse(sprite, units, ROAD_BACK_Y, -0.5);
+    });
+  }
+}
+
+// Arrows along the track, 32 art pixels apart
+const ARROWS_ART = Array.from({ length: 27 }, (_, row) => {
+  const tip = 13 - Math.abs(row - 13);
+  const isInside = row >= 5 && row <= 21;
+  return [...".".repeat(32)].map((_, x) => {
+    const fromTip = x - tip;
+    return isInside && fromTip >= 2 && fromTip < 8 ? "a" : "g";
+  }).join("");
+});
+
+// The parts of the track to run in Turbo, which light up while doing so
+export class TurboLanes {
+  private lanes: { units: number; sprite: THREE.Sprite }[] = [];
+  private texture: THREE.Texture | null = null;
+
+  public reset() {
+    this.lanes.forEach(({ sprite }) => removeSprite(sprite));
+    if (course.repeats.length === 0) {
+      this.lanes = [];
+      return;
+    }
+    this.texture ??= createPixelArtTexture(ARROWS_ART, {
+      g: "rgba(255, 146, 43, 0.55)",
+      a: "#ffd43b",
+    });
+    this.lanes = course.repeats.map(({ startUnits, endUnits }) => {
+      const sprite = createSprite(this.texture!);
+      const width = endUnits - startUnits;
+      // One texture will do: all repeats are equally long
+      this.texture!.wrapS = THREE.RepeatWrapping;
+      this.texture!.repeat.x = width / sprite.scale.x;
+      sprite.scale.x = width;
+      return { units: startUnits + width / 2, sprite };
+    });
+  }
+
+  public update() {
+    const opacity = intervals.isOnFire() ? 0.8 : 0.35;
+    this.lanes.forEach(({ units, sprite }) => {
+      sprite.material.opacity = opacity;
+      placeOnCourse(sprite, units, -4.45, -0.9);
     });
   }
 }

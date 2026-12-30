@@ -2,7 +2,7 @@ import { SETTINGS } from "./settings.ts";
 
 export type PaceZone = "walk" | "easy" | "steady" | "fast";
 
-interface PaceZoneInfo {
+export interface PaceZoneInfo {
   label: string;
   secondsPerKm: number;
   // Positive refills energy, negative uses it up
@@ -39,6 +39,26 @@ export const PACE_ZONES: Record<PaceZone, PaceZoneInfo> = {
     secondsPerKm: 330,
     energyPerSecond: -15,
     feeling: "Can't talk!",
+  },
+};
+
+// Interval runs have just two paces to pick from. Speeds are the same as on
+// other runs, but the slow one refills what a fast repeat takes. Walking is
+// only for when the energy has run out
+export const INTERVAL_ZONE_ORDER: PaceZone[] = ["easy", "fast"];
+export const INTERVAL_ZONES: Record<PaceZone, PaceZoneInfo> = {
+  ...PACE_ZONES,
+  easy: {
+    ...PACE_ZONES.easy,
+    label: "Chill",
+    energyPerSecond: 16,
+    feeling: "Phew, breathing again",
+  },
+  fast: {
+    ...PACE_ZONES.fast,
+    label: "Turbo",
+    energyPerSecond: -14,
+    feeling: "Whoosh!",
   },
 };
 

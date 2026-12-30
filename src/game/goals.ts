@@ -26,8 +26,8 @@ function describePaceGoal(level: Level) {
   if (level.intervals) {
     const count = getRepeatsForStar(level);
     return {
-      label: `Run ${count} of ${level.intervals.repeats} repeats fast`,
-      shortLabel: `${count} fast repeats`,
+      label: `Run ${count} of ${level.intervals.repeats} repeats in Turbo`,
+      shortLabel: `${count} in Turbo`,
     };
   }
   if (level.pushKm) {

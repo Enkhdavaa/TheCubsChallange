@@ -81,9 +81,18 @@ export const PATTERNS: Pattern[] = [
   },
 ];
 
-export function pickPattern(difficulty: number, isSlow: boolean): Pattern {
+const isGood = ({ items }: Pattern) =>
+  items.every(({ type }) => type === "pickup" || type === "high");
+
+// isTurbo leaves out everything that costs energy
+export function pickPattern(
+  difficulty: number,
+  isSlow: boolean,
+  isTurbo: boolean,
+): Pattern {
   const options = PATTERNS.filter((pattern) =>
-    pattern.minDifficulty <= difficulty && !(isSlow && pattern.needsSpeed)
+    pattern.minDifficulty <= difficulty &&
+    !(isSlow && pattern.needsSpeed) && !(isTurbo && !isGood(pattern))
   );
   const total = options.reduce((sum, { weight }) => sum + weight, 0);
   let roll = Math.random() * total;

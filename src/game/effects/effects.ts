@@ -2,12 +2,16 @@ import * as THREE from "three";
 import { getCameraBounds } from "../camera.ts";
 import { course } from "../course.ts";
 import { effort } from "../effort.ts";
+import { mainCharacter } from "../characters/main/mainCharacter.ts";
 import { getDeltaTime } from "../helper/frameCallback.ts";
+import { intervals } from "../intervals.ts";
 import { prefersReducedMotion } from "../helper/reducedMotion.ts";
 import { Scenery } from "../levels.ts";
 import { IObstacle } from "../obstacles/interfaces.ts";
 import { OBSTACLE_COLORS } from "../obstacles/obstacleColors.ts";
 import { getCharacterPosition, GROUND_Y } from "../positions.ts";
+import { SETTINGS } from "../settings.ts";
+import { runState } from "../runState.ts";
 import { shakeCamera } from "../scene.ts";
 import { particles } from "./particles.ts";
 
@@ -36,6 +40,15 @@ const CONFETTI_COLORS = [
   "#12805f",
 ];
 
+// From the hottest, right behind the shoes, to the tips
+const FIRE_COLORS = ["#ffd43b", "#ffa94d", "#ff6b35", "#e03131"];
+// Flames and speed lines per second while in Turbo
+const fireRate = 90;
+const calmFireRate = 30;
+const streakRate = 9;
+// Seconds between two puffs of breath while resting
+const breathSeconds = 0.75;
+
 // Seconds of confetti after finishing, and pieces per second
 const confettiDuration = 4;
 const confettiRate = 45;
@@ -47,6 +60,9 @@ class Effects {
   private confettiTimeLeft = 0;
   private confettiDue = 0;
   private sweatDue = 0;
+  private fireDue = 0;
+  private streaksDue = 0;
+  private breathDue = 0;
 
   // A puff behind the foot; bigger puffs for jumping and landing
   public dust(count: number, power = 1) {
@@ -138,6 +154,10 @@ class Effects {
   public update() {
     this.updateConfetti();
     this.updateSweat();
+    if (runState.phase === "running") {
+      this.updateFire();
+      this.updateBreath();
+    }
     particles.update();
   }
 
@@ -161,6 +181,73 @@ class Effects {
         life: (top - GROUND_Y) / -speedY * random(0.9, 1.1),
         color: pick(CONFETTI_COLORS),
         isFluttering: true,
+      });
+    }
+  }
+
+  // Flames trail from the shoes, also in the air, while in Turbo at the
+  // right moment
+  private updateFire() {
+    if (!intervals.isOnFire()) {
+      return;
+    }
+    const isCalm = prefersReducedMotion();
+    const { x, y } = mainCharacter.getPosition();
+    const feetY = y - SETTINGS.PLAYER_FEET_OFFSET;
+
+    this.fireDue += getDeltaTime() * (isCalm ? calmFireRate : fireRate);
+    for (; this.fireDue >= 1; this.fireDue--) {
+      const heat = Math.random();
+      particles.add({
+        x: x - 0.2 - heat * 0.55,
+        y: feetY + random(0.04, 0.34 - heat * 0.12),
+        speedX: random(-2.6, -1.2),
+        speedY: random(0.1, 0.9),
+        gravity: -1.5,
+        size: random(0.12, 0.24) * (1.15 - heat * 0.4),
+        life: random(0.25, 0.5),
+        color: FIRE_COLORS[Math.floor(heat * FIRE_COLORS.length)],
+      });
+    }
+
+    this.streaksDue += isCalm ? 0 : getDeltaTime() * streakRate;
+    for (; this.streaksDue >= 1; this.streaksDue--) {
+      particles.add({
+        x: x - random(0.5, 1),
+        y: y + random(-0.4, 0.6),
+        speedX: random(-9, -6),
+        speedY: 0,
+        gravity: 0,
+        size: 0.05,
+        stretch: random(8, 14),
+        life: random(0.15, 0.25),
+        color: "#ffffff",
+      });
+    }
+  }
+
+  // Small clouds of breath between two repeats
+  private updateBreath() {
+    if (!intervals.isResting()) {
+      this.breathDue = 0;
+      return;
+    }
+    this.breathDue += getDeltaTime();
+    if (this.breathDue < breathSeconds) {
+      return;
+    }
+    this.breathDue = 0;
+    const { x, y } = mainCharacter.getPosition();
+    for (let i = 0; i < 4; i++) {
+      particles.add({
+        x: x + 0.5 + random(0, 0.15),
+        y: y + 0.28 + random(-0.05, 0.08),
+        speedX: random(0.2, 0.8),
+        speedY: random(0.1, 0.4),
+        gravity: 0,
+        size: random(0.07, 0.13),
+        life: random(0.35, 0.6),
+        color: pick(["#ffffff", "#e7f5ff"]),
       });
     }
   }

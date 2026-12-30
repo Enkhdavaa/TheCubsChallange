@@ -187,7 +187,7 @@ canvas {
   font-size: 0.85em;
 }
 
-/* Interval runs: a box for every fast repeat */
+/* Interval runs: a box for every Turbo repeat */
 .repeats {
   display: flex;
   gap: 0.25em;
@@ -403,6 +403,95 @@ canvas {
   }
 }
 
+/* Interval runs: the countdown, and what to do right now */
+.cue {
+  position: absolute;
+  top: 17%;
+  left: 50%;
+  width: max-content;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.cue-speaker {
+  margin-bottom: 0.25em;
+  color: var(--highlight);
+  font-size: 0.85em;
+  line-height: 1;
+  text-shadow: 1px 1px 0 var(--ink);
+}
+
+.cue-text {
+  color: #ffffff;
+  font-size: 1.5em;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow:
+    2px 0 var(--ink),
+    -2px 0 var(--ink),
+    0 2px var(--ink),
+    0 -2px var(--ink),
+    3px 3px var(--ink);
+}
+
+.cue[data-kind="count"] .cue-text {
+  font-size: 3.2em;
+}
+
+.cue[data-kind="turbo"] .cue-text,
+.cue[data-kind="late"] .cue-text {
+  color: #ffa94d;
+  font-size: 2.1em;
+}
+
+.cue[data-kind="late"] .cue-text {
+  animation: blink 0.4s steps(2, jump-none) infinite;
+}
+
+.cue[data-kind="early"] .cue-text,
+.cue[data-kind="done"] .cue-text {
+  color: #8ce99a;
+}
+
+@keyframes blink {
+  to {
+    color: #ffffff;
+  }
+}
+
+.cue-bar {
+  position: relative;
+  width: min(44cqw, 13em);
+  height: 0.8em;
+  margin: 0.4em auto 0;
+  background: rgba(16, 19, 28, 0.6);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.cue-fill {
+  height: 100%;
+  background: #ff6b35;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.cue[data-kind="late"] .cue-fill {
+  background: #868e96;
+}
+
+.cue.is-enough .cue-fill {
+  background: var(--highlight);
+}
+
+/* Enough Turbo for the repeat to count */
+.cue-mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #ffffff;
+}
+
 /* What an item teaches, shown once per run under the clock */
 .item-tip {
   position: absolute;
@@ -532,6 +621,12 @@ canvas {
   cursor: default;
 }
 
+/* Interval runs have two paces, so there's room for big buttons */
+.pace-panel.has-two .pace-button {
+  min-width: 7.5em;
+  padding: 0.7em 0.7em;
+}
+
 /* Short screens: the goals need the room more than the background fact */
 @container (max-height: 420px) {
   .context {
@@ -581,6 +676,21 @@ canvas {
   /* Outlines the stepped shape on every side but the top */
   filter: drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink))
     drop-shadow(0 2px 0 var(--ink));
+}
+
+.coach-bubble {
+  background: var(--highlight);
+  transition: none;
+}
+
+.coach-bubble::after {
+  background: var(--highlight);
+  box-shadow:
+    3px 0 var(--highlight),
+    6px 0 var(--highlight),
+    0 3px var(--highlight),
+    3px 3px var(--highlight),
+    0 6px var(--highlight);
 }
 
 .bubble.is-visible {
@@ -1356,7 +1466,12 @@ kbd {
   display: none;
 }
 
-.is-tall .pace-button {
+.is-tall .pace-panel.has-two .pace-name {
+  font-size: 1.6em;
+}
+
+.is-tall .pace-button,
+.is-tall .pace-panel.has-two .pace-button {
   flex: 1 1 0;
   flex-direction: column;
   align-items: center;
@@ -1379,5 +1494,9 @@ kbd {
   .pace-button.is-suggested {
     border-color: var(--highlight);
     animation: none;
+  }
+
+  .cue .cue-text {
+    animation: none !important;
   }
 }

@@ -1,4 +1,5 @@
-import { PACE_ZONE_ORDER, PACE_ZONES, PaceZone } from "./pace.ts";
+import { course } from "./course.ts";
+import { PaceZone } from "./pace.ts";
 
 const maxEnergy = 100;
 // After running out, the runner walks until energy is back to this
@@ -72,9 +73,10 @@ class Effort {
 
   // +1 is one pace faster, -1 one pace slower
   public shiftZone(steps: number) {
-    const index = PACE_ZONE_ORDER.indexOf(this.zone) + steps;
-    const clamped = Math.max(0, Math.min(PACE_ZONE_ORDER.length - 1, index));
-    this.selectZone(PACE_ZONE_ORDER[clamped]);
+    const { paceOrder } = course;
+    const index = paceOrder.indexOf(this.zone) + steps;
+    const clamped = Math.max(0, Math.min(paceOrder.length - 1, index));
+    this.selectZone(paceOrder[clamped]);
   }
 
   // hillEnergy is the extra cost of climbing (or gain going down)
@@ -96,7 +98,7 @@ class Effort {
 
     this.zoneSeconds[this.zone] += deltaTime;
     this.updateRhythm(deltaTime);
-    const perSecond = PACE_ZONES[this.zone].energyPerSecond + hillEnergy +
+    const perSecond = course.paceZones[this.zone].energyPerSecond + hillEnergy +
       this.rhythm * rhythmEnergy;
     this.setEnergy(this.energy + perSecond * deltaTime);
   }
@@ -125,9 +127,10 @@ class Effort {
     this.listeners.push(listener);
   }
 
-  // Walking is a break, so it doesn't build a rhythm
+  // Walking is a break, so it doesn't build a rhythm. Intervals are about
+  // changing pace, the opposite of one
   private updateRhythm(deltaTime: number) {
-    if (this.zone === "walk") {
+    if (this.zone === "walk" || course.level.intervals) {
       return;
     }
     if (this.isInRhythm()) {
