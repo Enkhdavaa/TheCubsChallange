@@ -1268,6 +1268,11 @@ kbd {
   font-size: clamp(13px, 4.5cqw, 28px);
 }
 
+/* Cards also have to fit the height of a short, wide-ish window */
+.is-tall .overlay {
+  font-size: clamp(13px, min(4.5cqw, 2.5cqh), 28px);
+}
+
 .is-tall .outfit-button {
   width: 1.9em;
   height: 1.9em;
