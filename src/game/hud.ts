@@ -653,7 +653,7 @@ export class Hud {
     }
   }
 
-  private hideTip() {
+  public hideTip() {
     this.tip.classList.remove("is-visible");
     this.tipHideAt = null;
   }

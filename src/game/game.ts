@@ -122,6 +122,8 @@ onLevelChange((level) => {
 intervals.onEvent((event) => {
   switch (event) {
     case "count":
+      // The countdown takes the same place on the screen
+      hud.hideTip();
       sound.countdown();
       break;
     case "turbo":

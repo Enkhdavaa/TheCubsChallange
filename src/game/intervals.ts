@@ -15,6 +15,8 @@ const countFrom = 3;
 const countSeconds = 0.65;
 // Seconds at the wrong pace before saying so
 const reactionSeconds = 0.6;
+// Seconds it takes to read a short explanation
+const readingSeconds = 1.6;
 // Seconds the first cue of the run stays up
 const welcomeSeconds = 3;
 // Seconds the result of a repeat stays up
@@ -58,6 +60,7 @@ class Intervals {
   private isRepeating = false;
   // 3, 2, 1, or null when no repeat is about to start
   private count: number | null = null;
+  private secondsToTurbo = Infinity;
   private secondsAtWrongPace = 0;
   private resultTimeLeft = 0;
   private lastUnits = 0;
@@ -72,6 +75,7 @@ class Intervals {
     this.index = 0;
     this.isRepeating = false;
     this.count = null;
+    this.secondsToTurbo = Infinity;
     this.secondsAtWrongPace = 0;
     this.resultTimeLeft = 0;
     this.lastUnits = 0;
@@ -101,7 +105,8 @@ class Intervals {
       this.secondsAtWrongPace = 0;
       this.listener("turbo");
     } else if (repeat && worldSpeed > 0) {
-      this.countDown((repeat.startUnits - units) / worldSpeed);
+      this.secondsToTurbo = (repeat.startUnits - units) / worldSpeed;
+      this.countDown(this.secondsToTurbo);
     }
     this.checkPace();
   }
@@ -118,7 +123,8 @@ class Intervals {
 
   // A repeat is on or about to start: no time to read anything else
   public isBusy() {
-    return this.isRepeating || this.count !== null;
+    return this.isRepeating ||
+      this.secondsToTurbo < countFrom * countSeconds + readingSeconds;
   }
 
   public countDone() {
@@ -211,6 +217,7 @@ class Intervals {
     this.secondsAtWrongPace = 0;
     this.resultTimeLeft = resultSeconds;
     this.index++;
+    this.secondsToTurbo = Infinity;
     this.listener(isDone ? "done" : "missed");
     if (this.index === course.repeats.length) {
       this.listener("cooldown");
