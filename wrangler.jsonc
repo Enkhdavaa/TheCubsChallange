@@ -4,6 +4,8 @@
   "name": "thecubschallenge",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "thecubs.nl", "custom_domain": true }],
+  // The first address, for links that were already shared
   "workers_dev": true,
   // Links to other versions would write to the same leaderboard
   "preview_urls": false,

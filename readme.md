@@ -13,7 +13,7 @@ The Cubs Run Club, a running game (`index.html`), and the holiday challenge page
 ## Hosting
 
 The site runs on Cloudflare, with the leaderboard:
-https://thecubschallenge.cubs-run-club.workers.dev
+https://thecubs.nl
 
 The setup is in `wrangler.jsonc` and `src/worker`. Scores are in the D1 database
 `cubs-leaderboard`, which was created to stay in the EU.
