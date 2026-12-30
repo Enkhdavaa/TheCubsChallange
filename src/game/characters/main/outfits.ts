@@ -84,7 +84,7 @@ export const OUTFITS: Outfit[] = [
   {
     id: "night",
     name: "Night run",
-    starsNeeded: 0,
+    starsNeeded: 2,
     shirt: "#343a40",
     shirtLight: "#c0eb75",
     shirtShade: "#212529",
