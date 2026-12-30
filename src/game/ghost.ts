@@ -51,9 +51,9 @@ export class Ghost {
     });
   }
 
-  // Loads the ghost of the course about to be run
+  // Loads the ghost of the course about to be run. Social runs aren't a race
   public start() {
-    this.run = loadGhost(course.level.id);
+    this.run = course.level.isSocial ? null : loadGhost(course.level.id);
     this.recorded = [];
     this.show(null);
   }
@@ -70,6 +70,9 @@ export class Ghost {
   // Keeps this run as the new ghost if it was faster
   public finish() {
     this.hide();
+    if (course.level.isSocial) {
+      return;
+    }
     const seconds = runState.getElapsed();
     if (!this.run || seconds < this.run.seconds) {
       const run: GhostRun = {

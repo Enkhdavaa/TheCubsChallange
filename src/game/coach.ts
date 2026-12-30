@@ -18,6 +18,12 @@ export function getZoneShares(): Record<PaceZone, number> {
   return shares;
 }
 
+// Easy enough to talk for most of the run
+export function isChattingPace() {
+  const { walk, easy } = getZoneShares();
+  return walk + easy > 0.5;
+}
+
 // Percent of the run spent in full rhythm
 export function getRhythmPercent() {
   return Math.round((effort.secondsInRhythm / runState.getElapsed()) * 100);
@@ -40,6 +46,11 @@ export function getFinishTip() {
   }
   if (waitingShare > 0.08) {
     return "You waited at a lot of red lights. Easing off as you get close saves time and energy.";
+  }
+  if (course.level.isSocial) {
+    return isChattingPace()
+      ? "Slow enough to chat: most of your runs should feel this easy."
+      : "Too fast to chat. Slow down: easy running makes you fitter too.";
   }
   if (getRhythmPercent() < 25 && shares.walk < 0.25) {
     return "Hold one pace a little longer to find your rhythm. It saves energy, so you can go faster for longer.";

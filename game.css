@@ -819,6 +819,75 @@ canvas {
   opacity: 0.8;
 }
 
+/* The way from the game to the real club */
+.invite {
+  margin: 0.5em 0 0.6em;
+  padding: 0.45em 0.6em;
+  background: rgba(255, 212, 59, 0.14);
+  box-shadow: inset 0 0 0 2px var(--highlight);
+}
+
+.invite-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5em;
+}
+
+.invite-links .level-button {
+  pointer-events: auto;
+  background: var(--highlight);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.invite-links .level-button + .level-button {
+  background: #f8f9fa;
+}
+
+/* Wide screens are short on height: the invitation on one row, and the results
+   without the title and the background fact */
+.game:not(.is-tall) .overlay:has(#finish-card:not([hidden])) .game-title,
+.game:not(.is-tall) #finish-card .context {
+  display: none;
+}
+
+.game:not(.is-tall) .invite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  margin: 0.4em 0 0.5em;
+  text-align: left;
+}
+
+.game:not(.is-tall) #finish-card .invite p {
+  margin: 0;
+}
+
+.game:not(.is-tall) .invite-links {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+@container (max-height: 420px) {
+  #finish-card {
+    padding-block: 0.5em;
+  }
+
+  #finish-card h1 {
+    margin-bottom: 0.2em;
+  }
+}
+
+/* The smallest phones held upright */
+@container (max-height: 640px) {
+  .is-tall .overlay:has(#finish-card:not([hidden])) .game-title,
+  #finish-card .context {
+    display: none;
+  }
+}
+
 .finish-actions {
   display: flex;
   align-items: center;

@@ -30,11 +30,12 @@ export function paintFrame(
   });
 }
 
-// One of the runner's animations, frames side by side, always in the outfit
-// picked on the start screen
+// One of the runner's animations, frames side by side, in the given outfit or
+// else always in the one picked on the start screen
 export function createRunnerFlipBook(
   animation: RunnerAnimation,
   duration: number,
+  fixedOutfit?: Outfit,
 ) {
   const canvas = document.createElement("canvas");
   const frameCount = drawRunnerAnimation(animation, getOutfit()).length;
@@ -54,8 +55,10 @@ export function createRunnerFlipBook(
     });
     texture.needsUpdate = true;
   };
-  paint(getOutfit());
-  onOutfitChange(paint);
+  paint(fixedOutfit ?? getOutfit());
+  if (!fixedOutfit) {
+    onOutfitChange(paint);
+  }
 
   return new SpriteFlipBook(texture, frameCount, duration);
 }

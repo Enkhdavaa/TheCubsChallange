@@ -1,0 +1,56 @@
+// The real club: where to join and when it runs. Change it here when the
+// schedule on https://thecubs-runclub.nl changes
+
+export const CLUB_LINKS = {
+  meetup: "https://www.meetup.com/the-cubs-run-club-eindhoven",
+  strava: "https://www.strava.com/clubs/1193808",
+};
+
+interface ClubRun {
+  // As in Date.getDay(): 0 is Sunday
+  weekday: number;
+  day: string;
+  time: string;
+  description: string;
+}
+
+const SATURDAY_RUN: ClubRun = {
+  weekday: 6,
+  day: "Saturday",
+  time: "09:15",
+  description: "5 km, then coffee",
+};
+
+const CLUB_RUNS: ClubRun[] = [
+  {
+    weekday: 2,
+    day: "Tuesday",
+    time: "19:00",
+    description: "5 km of intervals",
+  },
+  { weekday: 4, day: "Thursday", time: "19:00", description: "6 km, easy" },
+  SATURDAY_RUN,
+];
+
+// Days until a run; one that already started today is a week away
+function getDaysUntil({ weekday, time }: ClubRun, now: Date) {
+  const days = (weekday - now.getDay() + 7) % 7;
+  const clock = now.toTimeString().slice(0, 5);
+  return days === 0 && clock >= time ? 7 : days;
+}
+
+// No dates: a run may be skipped on a holiday, and Meetup knows
+function describe({ day, time, description }: ClubRun) {
+  return `every ${day} ${time}, ${description}`;
+}
+
+export function describeSaturdayRun() {
+  return describe(SATURDAY_RUN);
+}
+
+export function describeNextRun(now = new Date()) {
+  const [next] = [...CLUB_RUNS].sort((a, b) =>
+    getDaysUntil(a, now) - getDaysUntil(b, now)
+  );
+  return describe(next);
+}

@@ -35,7 +35,7 @@ const SHIRTS = [
   "#f1f3f5",
 ];
 
-interface Look {
+export interface Look {
   skin: string;
   hair: string;
   shirt: string;
@@ -44,10 +44,26 @@ interface Look {
   hasFlag: boolean;
 }
 
-function drawPerson(rect: Rect, x: number, isCheering: boolean, look: Look) {
+export function createLook(): Look {
+  return {
+    skin: pick(SKIN),
+    hair: pick(HAIR),
+    shirt: pick(SHIRTS),
+    size: randomInt(20, 26),
+    hasFlag: Math.random() < 0.2,
+  };
+}
+
+export function drawPerson(
+  rect: Rect,
+  x: number,
+  isCheering: boolean,
+  look: Look,
+  groundY = height,
+) {
   const { skin, hair, shirt, size, hasFlag } = look;
   const hop = isCheering ? 2 : 0;
-  const headY = height - size - hop;
+  const headY = groundY - size - hop;
 
   // Body, hidden below by the fence
   rect(x - 4, headY + 4, 9, size, shirt);
@@ -108,13 +124,7 @@ function createCrowdTextures() {
       x,
       // Half of them cheer on one beat, half on the other
       beat: randomInt(0, 1),
-      look: {
-        skin: pick(SKIN),
-        hair: pick(HAIR),
-        shirt: pick(SHIRTS),
-        size: randomInt(20, 26),
-        hasFlag: Math.random() < 0.2,
-      },
+      look: createLook(),
     });
   }
 
@@ -154,7 +164,12 @@ export class Crowd {
     scene.add(this.sprite);
   }
 
+  // Social runs end at a coffee place instead
   public update() {
+    if (course.level.isSocial) {
+      this.sprite.visible = false;
+      return;
+    }
     const middle = course.goalUnits - unitsBeforeFinish +
       this.sprite.scale.x / 2;
     placeOnCourse(this.sprite, middle, ROAD_BACK_Y - 0.08, -0.7);

@@ -29,14 +29,17 @@ export interface Level {
   name: string;
   distanceKm: number;
   scenery: Scenery;
-  // How much one second of play stands for, relative to the first 5K;
+  // How much one second of play stands for, relative to the Saturday run;
   // longer runs are squeezed more so they don't take ages to play
   timeScale: number;
   // How tricky the items get, from 0 (one at a time) to 1 (long
   // combinations in quick succession), at the start and at the finish
   difficulty: { start: number; finish: number };
-  // Race time to finish within for a star
-  targetSeconds: number;
+  // Run together at a chatting pace, with coffee at the finish
+  isSocial?: boolean;
+  // Race time to finish within for a star. Without one, that star is for
+  // keeping to a chatting pace
+  targetSeconds?: number;
   intro: string;
   finishTitle: string;
   // A real-world reference for the finish time
@@ -55,17 +58,18 @@ export interface Level {
 export const LEVELS: Level[] = [
   {
     id: "first-5k",
-    name: "First 5K",
+    // Its id is older than its name; times and stars are stored under it
+    name: "Saturday Social",
     distanceKm: 5,
     scenery: "park",
     timeScale: 1,
     difficulty: { start: 0, finish: 0.65 },
-    targetSeconds: 34 * 60,
+    isSocial: true,
     intro:
-      "Pick a pace you can keep. If you can still chat, it's the right pace. Go too fast and you'll have to stop for breath.",
-    finishTitle: "You finished your first 5K!",
+      "5 km with the Cubs. If you can still chat, it's the right pace. Go too fast and you'll have to stop for breath. Coffee's at the finish!",
+    finishTitle: "Well run! Coffee time.",
     typicalFinish: "Most people finish their first 5K in 30 to 40 minutes.",
-    pickups: ["Regular Run", "Rest Day", "Good Shoes", "Warm-up", "Social Run"],
+    pickups: ["Social Run", "Rest Day", "Good Shoes", "Warm-up", "Regular Run"],
     setbacks: ["No Sleep", "No Food", "No Water", "Overdoing It", "Injury"],
     roadIcons: ["banana", "puddle"],
   },

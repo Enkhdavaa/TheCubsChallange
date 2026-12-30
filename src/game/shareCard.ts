@@ -40,7 +40,9 @@ export function getShareText({ level, seconds, stars }: ShareResult) {
   const starText = "★".repeat(stars) + "☆".repeat(3 - stars);
   return `I ran the ${level.name} in ${
     formatDuration(seconds)
-  } ${starText} in The Cubs Run Club. Can you beat me?`;
+  } ${starText} in The Cubs Run Club. ${
+    level.isSocial ? "Come run with us!" : "Can you beat me?"
+  }`;
 }
 
 export function createShareImage(result: ShareResult): Promise<Blob | null> {

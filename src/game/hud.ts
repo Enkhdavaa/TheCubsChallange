@@ -13,6 +13,7 @@ import {
   OUTFITS,
   selectOutfit,
 } from "./characters/main/outfits.ts";
+import { CLUB_LINKS, describeNextRun, describeSaturdayRun } from "./club.ts";
 import { countStars, getGoals, GoalResult, loadEarned } from "./goals.ts";
 import { getItemTip } from "./items.ts";
 import { Entry } from "./leaderboard.ts";
@@ -128,6 +129,7 @@ export class Hud {
     this.showLevel(getSelectedLevel());
     this.createPaceButtons();
     this.setUpSoundButton();
+    this.setUpInvite();
     effort.onChange((event) => {
       switch (event) {
         case "zone":
@@ -374,6 +376,10 @@ export class Hud {
       countOf(runState.hits, "setback"),
     ].join(" · ");
 
+    byId("invite-text").textContent = level.isSocial
+      ? `Now run it for real: ${describeSaturdayRun()}. New runners welcome!`
+      : `Run with us in Eindhoven: ${describeNextRun()}. New runners welcome!`;
+
     this.showZoneBreakdown();
     byId("finish-tip").textContent = getFinishTip();
   }
@@ -384,6 +390,22 @@ export class Hud {
       byId("finish-rank").textContent =
         `Club leaderboard: ${rank} of ${total} with ${formatDuration(seconds)}`;
     }
+  }
+
+  private setUpInvite() {
+    const links = { "invite-meetup": "meetup", "invite-strava": "strava" };
+    Object.entries(links).forEach(([id, name]) => {
+      const link = byId(id) as HTMLAnchorElement;
+      link.href = CLUB_LINKS[name as keyof typeof CLUB_LINKS];
+      // Opening the club's page must not also leave the results
+      link.addEventListener("pointerdown", (event) => event.stopPropagation());
+      link.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.stopPropagation();
+        }
+      });
+      link.addEventListener("click", () => link.blur());
+    });
   }
 
   // Stars met in this run, with the ones earned for the first time popping in

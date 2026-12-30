@@ -1,4 +1,5 @@
 import { OUTFITS } from "./characters/main/outfits.ts";
+import { isChattingPace } from "./coach.ts";
 import { effort } from "./effort.ts";
 import { readItem, writeItem } from "./helper/storage.ts";
 import { Level, LEVELS } from "./levels.ts";
@@ -7,7 +8,7 @@ import { loadBest } from "./personalBest.ts";
 
 // Every run has three stars to earn. They don't have to come from the same
 // attempt, and once earned they stay
-type GoalId = "finish" | "breath" | "time";
+type GoalId = "finish" | "breath" | "pace";
 
 export interface Goal {
   id: GoalId;
@@ -19,7 +20,8 @@ export interface Goal {
 const storageKey = (levelId: string) => `cubs-run:stars:${levelId}`;
 
 export function getGoals(level: Level): Goal[] {
-  const target = formatDuration(level.targetSeconds);
+  const { targetSeconds } = level;
+  const target = targetSeconds && formatDuration(targetSeconds);
   return [
     { id: "finish", label: "Finish the run", shortLabel: "Finished" },
     {
@@ -28,16 +30,20 @@ export function getGoals(level: Level): Goal[] {
       shortLabel: "Never out of breath",
     },
     {
-      id: "time",
-      label: `Finish within ${target}`,
-      shortLabel: `Within ${target}`,
+      id: "pace",
+      label: target
+        ? `Finish within ${target}`
+        : "Chatting pace for most of the run",
+      shortLabel: target ? `Within ${target}` : "Chatting pace",
     },
   ];
 }
 
 export function loadEarned(levelId: string): Set<string> {
   const earned = new Set(
-    (readItem(storageKey(levelId)) ?? "").split(",").filter(Boolean),
+    (readItem(storageKey(levelId)) ?? "").split(",").filter(Boolean)
+      // What the third star was first stored as
+      .map((id) => id === "time" ? "pace" : id),
   );
   // Runs finished before there were stars count too
   if (loadBest(levelId) !== null) {
@@ -66,8 +72,9 @@ export function recordGoals(level: Level, seconds: number): GoalResult {
   if (effort.exhaustions === 0) {
     met.add("breath");
   }
-  if (seconds <= level.targetSeconds) {
-    met.add("time");
+  const { targetSeconds } = level;
+  if (targetSeconds ? seconds <= targetSeconds : isChattingPace()) {
+    met.add("pace");
   }
 
   const newlyEarned = new Set([...met].filter((id) => !earned.has(id)));

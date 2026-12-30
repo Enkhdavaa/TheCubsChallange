@@ -5,6 +5,7 @@ import { FinishLine } from "./decoration/finishLine.ts";
 import { HillSigns, TrafficLights } from "./decoration/courseMarkers.ts";
 import { Landmarks } from "./decoration/landmarks.ts";
 import { Crowd } from "./decoration/crowd.ts";
+import { Cafe } from "./decoration/cafe.ts";
 import { atmosphere } from "./background/atmosphere.ts";
 import { effects } from "./effects/effects.ts";
 import { sound } from "./sound.ts";
@@ -16,6 +17,7 @@ import { runState } from "./runState.ts";
 import { effort } from "./effort.ts";
 import { getSelectedLevel, onLevelChange } from "./levels.ts";
 import { Ghost } from "./ghost.ts";
+import { RunningGroup } from "./runningGroup.ts";
 import { recordGoals } from "./goals.ts";
 import { leaderboard } from "./leaderboard.ts";
 import { LeaderboardPanel } from "./leaderboardPanel.ts";
@@ -30,7 +32,9 @@ const hud = new Hud();
 const leaderboardPanel = new LeaderboardPanel();
 const finishLine = new FinishLine();
 const crowd = new Crowd();
+const cafe = new Cafe();
 const ghost = new Ghost();
+const group = new RunningGroup((message) => hud.say(message));
 // World units before the finish where the crowd starts to cheer
 const cheerDistance = 14;
 let hasCrowdCheered = false;
@@ -125,8 +129,11 @@ runState.onPhaseChange((phase) => {
     mainCharacter.start(effort.zone);
     hud.startRun();
     ghost.start();
+    group.start();
     leaderboard.startRun(course.level);
-    if (ghost.getProgress() !== null) {
+    if (course.level.isSocial) {
+      hud.say("Morning, Cubs! Nice and easy.");
+    } else if (ghost.getProgress() !== null) {
       hud.say("Racing my earlier self!");
     }
   } else if (phase === "finished") {
@@ -194,7 +201,12 @@ function updateCourse(deltaTime: number) {
 
   if (!isLastStretch && runState.getProgress() > lastStretch) {
     isLastStretch = true;
-    hud.say("Last stretch: use what's left!", 3);
+    hud.say(
+      course.level.isSocial
+        ? "I can smell the coffee!"
+        : "Last stretch: use what's left!",
+      3,
+    );
   }
 
   effort.update(deltaTime, isWaiting, getHillEnergy(grade));
@@ -207,6 +219,7 @@ addFrameCallback(() => {
   }
   atmosphere.update();
   ghost.update();
+  group.update();
   const secondsBehind = ghost.getSecondsBehind();
   hud.showGhost(
     ghost.getProgress(),
@@ -221,6 +234,7 @@ addFrameCallback(() => {
   hillSigns.update();
   landmarks.update();
   crowd.update();
+  cafe.update();
   finishLine.update();
   effects.update();
   hud.update();
