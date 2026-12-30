@@ -1,7 +1,7 @@
 # The Cubs Challenge
 
-The holiday challenge page (`index.html`) and The Cubs Run Club, a running game
-(`game.html`).
+The Cubs Run Club, a running game (`index.html`), and the holiday challenge page
+(`challenge.html`).
 
 ## Working on it
 

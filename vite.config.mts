@@ -16,8 +16,8 @@ export default defineConfig({
     emptyOutDir: true,
     rolldownOptions: {
       input: {
-        main: "index.html",
-        game: "game.html",
+        game: "index.html",
+        challenge: "challenge.html",
       },
     },
   },
