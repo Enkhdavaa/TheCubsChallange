@@ -24,6 +24,8 @@ export interface Outfit {
   headwear?: Headwear;
   // A tracksuit, whistle and stopwatch instead of a race number
   isCoach?: boolean;
+  // Holds the club flag in the raised hand
+  hasFlag?: boolean;
 }
 
 // In the order they unlock

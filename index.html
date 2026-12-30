@@ -82,7 +82,11 @@
 
         <div class="energy-gain" id="energy-gain" aria-hidden="true"></div>
         <div class="bubble" id="bubble"></div>
-        <div class="bubble coach-bubble" id="coach-bubble" aria-hidden="true"></div>
+      </div>
+
+      <!-- Outside of the HUD, to stay up during the celebration at the finish -->
+      <div class="bubble-layer" aria-hidden="true">
+        <div class="bubble club-bubble" id="club-bubble"></div>
       </div>
 
       <button
@@ -200,7 +204,10 @@
           <p class="tip" id="finish-tip"></p>
           <p class="context" data-level-context></p>
           <div class="invite" id="invite">
-            <p id="invite-text"></p>
+            <p>
+              <span id="invite-text"></span>
+              <span class="invite-from" id="invite-from"></span>
+            </p>
             <div class="invite-links">
               <a class="level-button" id="invite-meetup" target="_blank" rel="noopener">Join on Meetup</a>
               <a class="level-button" id="invite-strava" target="_blank" rel="noopener">Strava</a>

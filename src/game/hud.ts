@@ -17,9 +17,10 @@ import {
   CLUB_LINKS,
   describeClubRun,
   describeNextRun,
+  FOUNDER,
   getCoach,
 } from "./club.ts";
-import { Speech } from "./decoration/coach.ts";
+import { Speech } from "./decoration/nameBox.ts";
 import { finalPush } from "./finalPush.ts";
 import { intervals, TURBO_SHARE } from "./intervals.ts";
 import { countStars, getGoals, GoalResult, loadEarned } from "./goals.ts";
@@ -93,8 +94,8 @@ export class Hud {
   private pacePanel = byId("pace-panel");
   private paceTitle = byId("pace-title");
   private bubble = byId("bubble");
-  private coachBubble = byId("coach-bubble");
-  private coachBubbleWidth = 0;
+  private clubBubble = byId("club-bubble");
+  private clubBubbleWidth = 0;
   private cue = byId("cue");
   private tip = byId("item-tip");
   private gain = byId("energy-gain");
@@ -446,7 +447,7 @@ export class Hud {
     if (previousBest !== null) {
       news.push(
         isNewBest
-          ? `New personal best! Previous: ${formatDuration(previousBest)}`
+          ? `New best! It was ${formatDuration(previousBest)}`
           : `Your best: ${formatDuration(previousBest)}`,
       );
     }
@@ -466,6 +467,7 @@ export class Hud {
     byId("invite-text").textContent = level.clubRun
       ? `Now run it for real${describeClubRun(level.clubRun)}. New runners welcome!`
       : `Run with us in Eindhoven: ${describeNextRun()}. New runners welcome!`;
+    byId("invite-from").textContent = `${FOUNDER}, founder`;
 
     this.showZoneBreakdown();
     byId("finish-tip").textContent = getFinishTip();
@@ -565,21 +567,21 @@ export class Hud {
     this.bubbleHideAt = seconds === null ? null : getElapsedTime() + seconds;
   }
 
-  // A bubble that moves along with the coach beside the track
-  public showCoachSpeech(speech: Speech | null) {
-    this.coachBubble.classList.toggle("is-visible", speech !== null);
+  // A bubble that moves along with the coach or founder beside the track
+  public showClubSpeech(speech: Speech | null) {
+    this.clubBubble.classList.toggle("is-visible", speech !== null);
     if (speech === null) {
       return;
     }
-    if (this.shownText.get(this.coachBubble) !== speech.text) {
-      this.setText(this.coachBubble, speech.text);
-      this.coachBubbleWidth = this.coachBubble.offsetWidth;
+    if (this.shownText.get(this.clubBubble) !== speech.text) {
+      this.setText(this.clubBubble, speech.text);
+      this.clubBubbleWidth = this.clubBubble.offsetWidth;
     }
     const { x, y } = this.toPixels(speech.x, speech.y);
-    // Fully in view as soon as the coach is
-    const furthest = this.gameWidth - this.coachBubbleWidth * 0.95;
-    this.coachBubble.style.left = `${Math.min(x, furthest)}px`;
-    this.coachBubble.style.top = `${y}px`;
+    // Fully in view as soon as they are
+    const furthest = this.gameWidth - this.clubBubbleWidth * 0.95;
+    this.clubBubble.style.left = `${Math.min(x, furthest)}px`;
+    this.clubBubble.style.top = `${y}px`;
   }
 
   public update() {

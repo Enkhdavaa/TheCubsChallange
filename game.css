@@ -71,6 +71,7 @@ canvas {
 
 /* Text scales with the game's height; cqh only measures .game from inside it */
 .hud,
+.bubble-layer,
 .overlay {
   font-size: clamp(13px, 3.7cqh, 28px);
 }
@@ -678,12 +679,18 @@ canvas {
     drop-shadow(0 2px 0 var(--ink));
 }
 
-.coach-bubble {
+.bubble-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.club-bubble {
   background: var(--highlight);
   transition: none;
 }
 
-.coach-bubble::after {
+.club-bubble::after {
   background: var(--highlight);
   box-shadow:
     3px 0 var(--highlight),
@@ -990,6 +997,11 @@ canvas {
   box-shadow: inset 0 0 0 2px var(--highlight);
 }
 
+.invite-from {
+  color: var(--highlight);
+  white-space: nowrap;
+}
+
 .invite-links {
   display: flex;
   flex-wrap: wrap;
@@ -1026,6 +1038,20 @@ canvas {
 
 .game:not(.is-tall) #finish-card .invite p {
   margin: 0;
+  font-size: 0.92em;
+}
+
+.game:not(.is-tall) #finish-card {
+  font-size: 0.96em;
+}
+
+/* Best time and leaderboard place next to each other */
+.game:not(.is-tall) .finish-best:not(:empty) {
+  display: inline-block;
+}
+
+.game:not(.is-tall) #finish-best:not(:empty) + #finish-rank:not(:empty) {
+  margin-left: 1.2em;
 }
 
 .game:not(.is-tall) .invite-links {
@@ -1044,8 +1070,8 @@ canvas {
   }
 }
 
-/* The smallest phones held upright */
-@container (max-height: 640px) {
+/* Small phones held upright */
+@container (max-height: 820px) {
   .is-tall .overlay:has(#finish-card:not([hidden])) .game-title,
   #finish-card .context {
     display: none;
@@ -1372,6 +1398,7 @@ kbd {
 
 /* Tall screens (phones held upright) */
 .is-tall .hud,
+.is-tall .bubble-layer,
 .is-tall .overlay,
 .is-tall .leaderboard,
 .is-tall .corner-button {

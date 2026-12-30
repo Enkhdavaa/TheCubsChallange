@@ -200,6 +200,24 @@ export function drawRunnerFrame(pose: Pose, outfit: Outfit): Frame {
     if (!isFar && !outfit.isCoach) {
       dot(elbow.x, elbow.y, COLORS.spot);
     }
+    if (!isFar && outfit.hasFlag) {
+      // Rippling behind the pole, in the club's colors
+      const top = Math.round(hand.y) - 9;
+      bone({ x: hand.x, y: hand.y + 1 }, { x: hand.x, y: top }, 1, "#f8f9fa");
+      for (let i = 1; i <= 12; i++) {
+        const ripple = Math.round(
+          Math.sin((i / 12 + pose.phase) * Math.PI * 2),
+        );
+        for (let y = 0; y < 7; y++) {
+          const isStripe = y === 3 || (y === 2 || y === 4) && i > 4 && i < 9;
+          dot(
+            Math.round(hand.x) - i,
+            top + 1 + y + (i > 3 ? ripple : 0),
+            isStripe ? "#ffd43b" : "#12805f",
+          );
+        }
+      }
+    }
   };
 
   const drawLeg = (leg: Limb, isFar: boolean) => {
@@ -378,7 +396,9 @@ export type RunnerAnimation =
   | "cheer"
   // For the coach
   | "signal"
-  | "calm";
+  | "calm"
+  // For the founder
+  | "flag";
 
 // Frames where a foot lands, for dust and footsteps
 export const STEP_FRAMES = [0, 4];
@@ -476,6 +496,17 @@ const POSES: Record<RunnerAnimation, () => Pose[]> = {
       nearArm: { swing: 78 - i * 14, bend: 8 },
       farArm: { swing: 84 - i * 14, bend: 8 },
       phase: frame / 4,
+      head: HEAD_OPEN_MOUTH,
+    })),
+  // Waving the flag from side to side
+  flag: () =>
+    [0, 1, 2, 3, 2, 1].map((i, frame) => ({
+      ...standing,
+      nearArm: { swing: -196 + i * 9, bend: 0 },
+      farArm: { swing: 100 + (i % 2) * 20, bend: 30 },
+      armStretch: 2,
+      lift: i === 1 || i === 2 ? 1 : 0,
+      phase: frame / 6,
       head: HEAD_OPEN_MOUTH,
     })),
   // Hopping with both arms up

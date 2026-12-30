@@ -5,12 +5,11 @@ import { RunnerAnimation } from "../characters/main/runnerArt.ts";
 import { createRunnerFlipBook } from "../characters/main/runnerFlipBook.ts";
 import { getCoach } from "../club.ts";
 import { course } from "../course.ts";
-import { PIXEL_FONT } from "../helper/pixelFont.ts";
 import { intervals } from "../intervals.ts";
-import { getCharacterPosition, ROAD_BACK_Y } from "../positions.ts";
+import { getCharacterPosition } from "../positions.ts";
 import { runState } from "../runState.ts";
-import { scene } from "../scene.ts";
 import { SETTINGS } from "../settings.ts";
+import { boxTop, createNameBox, Speech } from "./nameBox.ts";
 
 // The coach of an interval run stands on a box beside the track: at the
 // start, where every repeat starts and ends, and at the finish
@@ -42,12 +41,8 @@ const OUTFIT: Outfit = {
 // World units past the sign, so there's time to see and hear the coach
 const unitsPastSign = 5;
 const startUnits = 8;
-const unitsPastFinish = 3;
-// The box, in art pixels of the same size as the signs
-const boxWidth = 30;
-const boxHeight = 11;
-const artPixel = 0.06;
-const boxTop = ROAD_BACK_Y - 0.1 + boxHeight * artPixel;
+// Next to the founder, see founder.ts
+const unitsPastFinish = 5.2;
 const z = -0.45;
 // Clear of the cap and a raised arm
 const speechOffsetY = 1.75;
@@ -65,44 +60,6 @@ interface Spot {
   kind: "start" | "turbo" | "chill" | "finish";
   // Which repeat, counting from 0
   index: number;
-}
-
-export interface Speech {
-  text: string;
-  // World position of the tail of the bubble
-  x: number;
-  y: number;
-}
-
-// A wooden box with the coach's name on the front
-function createBox(name: string) {
-  // Drawn at 4 canvas pixels per art pixel so the text stays sharp
-  const scale = 4;
-  const canvas = document.createElement("canvas");
-  canvas.width = boxWidth * scale;
-  canvas.height = boxHeight * scale;
-  const ctx = canvas.getContext("2d")!;
-  const rect = (x: number, y: number, w: number, h: number, fill: string) => {
-    ctx.fillStyle = fill;
-    ctx.fillRect(x * scale, y * scale, w * scale, h * scale);
-  };
-  rect(0, 0, boxWidth, boxHeight, "#3d2614");
-  rect(1, 1, boxWidth - 2, boxHeight - 2, "#a0703c");
-  rect(1, 1, boxWidth - 2, 1, "#c08a52");
-
-  ctx.font = `${8 * scale}px ${PIXEL_FONT}`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText(name.toUpperCase(), (boxWidth / 2) * scale, 6.2 * scale);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture }));
-  sprite.scale.set(boxWidth * artPixel, boxHeight * artPixel, 1);
-  sprite.visible = false;
-  scene.add(sprite);
-  return sprite;
 }
 
 export class Coach {
@@ -130,7 +87,7 @@ export class Coach {
     ];
     if (coach !== null) {
       // Drawn the first time it's needed, when the font has loaded
-      this.box ??= createBox(coach.replace("Coach ", ""));
+      this.box ??= createNameBox(coach.replace("Coach ", ""));
     }
   }
 
@@ -197,7 +154,8 @@ export class Coach {
           ? "Great work!"
           : "And chill!";
       case "finish":
-        return "Well done!";
+        // The founder does the talking there
+        return null;
     }
   }
 

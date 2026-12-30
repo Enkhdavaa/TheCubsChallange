@@ -12,6 +12,7 @@ import { Landmarks } from "./decoration/landmarks.ts";
 import { Crowd } from "./decoration/crowd.ts";
 import { Cafe } from "./decoration/cafe.ts";
 import { Coach } from "./decoration/coach.ts";
+import { Founder } from "./decoration/founder.ts";
 import { atmosphere } from "./background/atmosphere.ts";
 import { effects } from "./effects/effects.ts";
 import { sound } from "./sound.ts";
@@ -42,6 +43,7 @@ const finishLine = new FinishLine();
 const crowd = new Crowd();
 const cafe = new Cafe();
 const coach = new Coach();
+const founder = new Founder();
 const ghost = new Ghost();
 const group = new RunningGroup((message) => hud.say(message));
 // World units before the finish where the crowd starts to cheer
@@ -177,6 +179,7 @@ runState.onPhaseChange((phase) => {
     paceSigns.reset();
     turboLanes.reset();
     coach.reset();
+    founder.reset();
     intervals.reset();
     finalPush.reset();
     landmarks.reset(course.level);
@@ -306,7 +309,8 @@ addFrameCallback(() => {
   crowd.update();
   cafe.update();
   coach.update();
-  hud.showCoachSpeech(coach.getSpeech());
+  founder.update();
+  hud.showClubSpeech(founder.getSpeech() ?? coach.getSpeech());
   finishLine.update();
   effects.update();
   hud.update();

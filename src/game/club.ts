@@ -6,6 +6,8 @@ export const CLUB_LINKS = {
   strava: "https://www.strava.com/clubs/1193808",
 };
 
+export const FOUNDER = "Nelson";
+
 export type ClubRunId = "tuesday" | "thursday" | "saturday";
 
 interface ClubRun {
