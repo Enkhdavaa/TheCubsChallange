@@ -16,21 +16,16 @@ The site runs on Cloudflare, with the leaderboard:
 https://thecubschallenge.cubs-run-club.workers.dev
 
 The setup is in `wrangler.jsonc` and `src/worker`. Scores are in the D1 database
-`cubs-leaderboard`, which was created to stay in the EU. To publish by hand:
+`cubs-leaderboard`, which was created to stay in the EU.
 
-```bash
-npx wrangler@4 deploy
-```
+Every push to master is built and published by Cloudflare. The build settings are
+in its dashboard: Workers & Pages, `thecubschallenge`, Settings, Builds.
 
-After adding a file to `migrations/`, update the database before publishing:
+After adding a file to `migrations/`, update the database before pushing:
 
 ```bash
 npx wrangler@4 d1 migrations apply cubs-leaderboard --remote
 ```
-
-To publish on every push to master instead, connect this repository in the
-Cloudflare dashboard: Workers & Pages, `thecubschallenge`, Settings, Builds. Leave
-the build command empty and keep `npx wrangler deploy` as the deploy command.
 
 ### The old address
 

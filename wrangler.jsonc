@@ -4,6 +4,9 @@
   "name": "thecubschallenge",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Links to other versions would write to the same leaderboard
+  "preview_urls": false,
   "build": {
     // Cloudflare's build machines have Node but not Deno
     "command": "npx -y deno@2 task build"
