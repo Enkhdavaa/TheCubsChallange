@@ -13,13 +13,15 @@ import { Crowd } from "./decoration/crowd.ts";
 import { Cafe } from "./decoration/cafe.ts";
 import { Coach } from "./decoration/coach.ts";
 import { Founder } from "./decoration/founder.ts";
+import { HILL_COACH } from "./decoration/hillCoach.ts";
+import { INTERVAL_COACH } from "./decoration/intervalCoach.ts";
 import { atmosphere } from "./background/atmosphere.ts";
 import { effects } from "./effects/effects.ts";
 import { sound } from "./sound.ts";
 import { ObstacleManager } from "./obstacles/obstracleManager.ts";
 import { Spawner } from "./obstacles/spawner.ts";
 import { addFrameCallback, getDeltaTime } from "./helper/frameCallback.ts";
-import { course, getHillEnergy, getHillSpeedFactor, Stretch } from "./course.ts";
+import { course, getHillEnergy, getHillSpeedFactor } from "./course.ts";
 import { runState } from "./runState.ts";
 import { effort } from "./effort.ts";
 import { getSelectedLevel, onLevelChange } from "./levels.ts";
@@ -42,7 +44,7 @@ const leaderboardPanel = new LeaderboardPanel();
 const finishLine = new FinishLine();
 const crowd = new Crowd();
 const cafe = new Cafe();
-const coach = new Coach();
+const coaches = [new Coach(INTERVAL_COACH), new Coach(HILL_COACH)];
 const founder = new Founder();
 const ghost = new Ghost();
 const group = new RunningGroup((message) => hud.say(message));
@@ -164,7 +166,6 @@ finalPush.onEvent((event) => {
 });
 
 let wasWaiting = false;
-let currentStretch: Stretch | null = null;
 
 runState.onPhaseChange((phase) => {
   if (phase === "running") {
@@ -178,14 +179,13 @@ runState.onPhaseChange((phase) => {
     hillSigns.reset();
     paceSigns.reset();
     turboLanes.reset();
-    coach.reset();
+    coaches.forEach((coach) => coach.reset());
     founder.reset();
     intervals.reset();
     finalPush.reset();
     landmarks.reset(course.level);
     tipsShown.clear();
     wasWaiting = false;
-    currentStretch = null;
     effort.reset();
     mainCharacter.start(effort.zone);
     hud.startRun();
@@ -244,17 +244,8 @@ function updateCourse(deltaTime: number) {
     hud.say(isWaiting ? "Red light: catching my breath" : "Green! Off we go");
   }
 
-  const stretch = course.getStretch(distance);
-  const grade = stretch?.grade ?? 0;
+  const grade = course.getGrade(distance);
   mainCharacter.setHillFactor(getHillSpeedFactor(grade));
-  if (stretch !== currentStretch) {
-    currentStretch = stretch;
-    if (grade >= 0.03) {
-      hud.say("Uphill: same effort, slower pace");
-    } else if (grade <= -0.03) {
-      hud.say("Downhill: short, quick steps");
-    }
-  }
 
   if (!hasCrowdCheered && runState.getRemainingUnits() < cheerDistance) {
     hasCrowdCheered = true;
@@ -308,9 +299,12 @@ addFrameCallback(() => {
   landmarks.update();
   crowd.update();
   cafe.update();
-  coach.update();
+  coaches.forEach((coach) => coach.update());
   founder.update();
-  hud.showClubSpeech(founder.getSpeech() ?? coach.getSpeech());
+  hud.showClubSpeech(
+    [founder, ...coaches].map((person) => person.getSpeech())
+      .find((speech) => speech !== null) ?? null,
+  );
   finishLine.update();
   effects.update();
   hud.update();

@@ -24,6 +24,8 @@ export interface Outfit {
   headwear?: Headwear;
   // A tracksuit, whistle and stopwatch instead of a race number
   isCoach?: boolean;
+  // A jacket, backpack and walking pole instead of a race number
+  isHiker?: boolean;
   // Holds the club flag in the raised hand
   hasFlag?: boolean;
 }

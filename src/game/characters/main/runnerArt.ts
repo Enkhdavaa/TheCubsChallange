@@ -159,6 +159,7 @@ export function drawRunnerFrame(pose: Pose, outfit: Outfit): Frame {
     dot(x, y + 1, color);
   }
 
+  const hasSleeves = outfit.isCoach || outfit.isHiker;
   const drawArm = (arm: Limb, isFar: boolean) => {
     const from = { x: shoulder.x + (isFar ? 1 : -1), y: shoulder.y + 1.5 };
     const stretch = pose.armStretch ?? 0;
@@ -170,15 +171,23 @@ export function drawRunnerFrame(pose: Pose, outfit: Outfit): Frame {
       bone(from, elbow, 4, outfit.shirtShade);
       bone(elbow, hand, 4, COLORS.spot);
     }
-    const sleeve = !outfit.isCoach
-      ? fur
-      : isFar
-      ? outfit.shirtShade
-      : outfit.shirt;
+    const sleeve = !hasSleeves ? fur : isFar ? outfit.shirtShade : outfit.shirt;
     bone(from, elbow, 2, sleeve);
     bone(elbow, hand, 2, sleeve);
-    if (outfit.isCoach) {
+    if (hasSleeves) {
       bone(hand, hand, 2, fur);
+    }
+    if (outfit.isHiker && isFar) {
+      // The walking pole: on the ground, or held up with a raised hand
+      const isRaised = hand.y < shoulder.y;
+      const x = hand.x + 1;
+      bone(
+        { x, y: hand.y - (isRaised ? 6 : 2) },
+        { x, y: isRaised ? hand.y + 8 : GROUND_ROW },
+        1,
+        "#dee2e6",
+      );
+      bone({ x, y: hand.y - 1 }, { x, y: hand.y + 1 }, 1, COLORS.outline);
     }
     if (outfit.isCoach && isFar) {
       // The stopwatch
@@ -197,7 +206,7 @@ export function drawRunnerFrame(pose: Pose, outfit: Outfit): Frame {
       3,
       isFar ? outfit.shirtShade : outfit.shirtLight,
     );
-    if (!isFar && !outfit.isCoach) {
+    if (!isFar && !hasSleeves) {
       dot(elbow.x, elbow.y, COLORS.spot);
     }
     if (!isFar && outfit.hasFlag) {
@@ -253,6 +262,29 @@ export function drawRunnerFrame(pose: Pose, outfit: Outfit): Frame {
   };
 
   drawArm(pose.farArm, true);
+  if (outfit.isHiker) {
+    // A backpack with a rolled mat on top
+    const middle = reach(hip, 180 - pose.lean, TORSO * 0.5);
+    const top = reach(hip, 180 - pose.lean, TORSO * 0.9);
+    bone(
+      { x: middle.x - 5, y: middle.y + 1 },
+      { x: top.x - 5, y: top.y },
+      5,
+      "#1864ab",
+    );
+    bone(
+      { x: middle.x - 6, y: middle.y + 1 },
+      { x: middle.x - 6, y: middle.y + 1 },
+      3,
+      "#0f4a82",
+    );
+    bone(
+      { x: top.x - 6, y: top.y - 3 },
+      { x: top.x - 4, y: top.y - 3 },
+      2,
+      "#ffd43b",
+    );
+  }
   drawLeg(pose.farLeg, true);
   drawLeg(pose.nearLeg, false);
 
@@ -282,7 +314,16 @@ export function drawRunnerFrame(pose: Pose, outfit: Outfit): Frame {
       "#f8f9fa",
     );
   }
-  for (let y = 0; y < 3 && !outfit.isCoach; y++) {
+  if (outfit.isHiker) {
+    // The strap of the backpack
+    bone(
+      { x: shoulder.x, y: shoulder.y },
+      { x: chest.x, y: chest.y + 2 },
+      1,
+      "#0f4a82",
+    );
+  }
+  for (let y = 0; y < 3 && !hasSleeves; y++) {
     for (let x = 0; x < 4; x++) {
       dot(
         Math.round(chest.x) + x,

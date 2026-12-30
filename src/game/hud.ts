@@ -18,7 +18,6 @@ import {
   describeClubRun,
   describeNextRun,
   FOUNDER,
-  getCoach,
 } from "./club.ts";
 import { Speech } from "./decoration/nameBox.ts";
 import { finalPush } from "./finalPush.ts";
@@ -377,7 +376,7 @@ export class Hud {
     if (this.cue.dataset.kind !== cue.kind) {
       this.cue.dataset.kind = cue.kind;
     }
-    this.setText(byId("cue-speaker"), getCoach(course.level.clubRun) ?? "");
+    this.setText(byId("cue-speaker"), `Coach ${course.level.coach}`);
     this.setText(byId("cue-text"), cue.text);
     const share = intervals.getTurboShare();
     byId("cue-bar").hidden = share === null;
@@ -577,7 +576,11 @@ export class Hud {
       this.setText(this.clubBubble, speech.text);
       this.clubBubbleWidth = this.clubBubble.offsetWidth;
     }
-    const { x, y } = this.toPixels(speech.x, speech.y);
+    const { x, y } = this.toPixels(
+      speech.x,
+      // Up and down the hills with them
+      speech.y + terrain.getOffset(speech.x),
+    );
     // Fully in view as soon as they are
     const furthest = this.gameWidth - this.clubBubbleWidth * 0.95;
     this.clubBubble.style.left = `${Math.min(x, furthest)}px`;

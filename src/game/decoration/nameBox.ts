@@ -3,7 +3,7 @@ import { PIXEL_FONT } from "../helper/pixelFont.ts";
 import { ROAD_BACK_Y } from "../positions.ts";
 import { scene } from "../scene.ts";
 
-// The wooden boxes the people of the club stand on beside the track
+// What the people of the club stand on beside the track, with their name
 
 // In art pixels of the same size as the signs
 const boxHeight = 11;
@@ -18,7 +18,10 @@ export interface Speech {
 }
 
 // Hidden until it's placed. Create it once the font has loaded
-export function createNameBox(name: string) {
+export function createNameBox(
+  name: string,
+  material: "wood" | "rock" = "wood",
+) {
   const boxWidth = name.length * 6 + 6;
   // Drawn at 4 canvas pixels per art pixel so the text stays sharp
   const scale = 4;
@@ -30,9 +33,23 @@ export function createNameBox(name: string) {
     ctx.fillStyle = fill;
     ctx.fillRect(x * scale, y * scale, w * scale, h * scale);
   };
-  rect(0, 0, boxWidth, boxHeight, "#3d2614");
-  rect(1, 1, boxWidth - 2, boxHeight - 2, "#a0703c");
-  rect(1, 1, boxWidth - 2, 1, "#c08a52");
+  if (material === "wood") {
+    rect(0, 0, boxWidth, boxHeight, "#3d2614");
+    rect(1, 1, boxWidth - 2, boxHeight - 2, "#a0703c");
+    rect(1, 1, boxWidth - 2, 1, "#c08a52");
+  } else {
+    // Wider towards the ground, with a flat top
+    for (let y = 0; y < boxHeight; y++) {
+      const inset = Math.max(0, 3 - Math.floor(y / 2));
+      rect(inset, y, boxWidth - 2 * inset, 1, "#343a40");
+      if (y > 0) {
+        const color = y === 1 ? "#adb5bd" : y > 8 ? "#5c636a" : "#737b83";
+        rect(inset + 1, y, boxWidth - 2 * inset - 2, 1, color);
+      }
+    }
+    rect(4, 8, 2, 1, "#5c636a");
+    rect(boxWidth - 6, 4, 2, 1, "#5c636a");
+  }
 
   ctx.font = `${8 * scale}px ${PIXEL_FONT}`;
   ctx.textAlign = "center";

@@ -1,4 +1,3 @@
-import { getCoach } from "./club.ts";
 import { course } from "./course.ts";
 import { effort } from "./effort.ts";
 import { finalPush } from "./finalPush.ts";
@@ -39,8 +38,9 @@ export function getFinishTip() {
   const hasHills = course.stretches.length > 0;
   const waitingShare = effort.waitingSeconds / runState.getElapsed();
 
+  const coach = `Coach ${course.level.coach}`;
+
   if (course.level.intervals) {
-    const coach = getCoach(course.level.clubRun) ?? "Next time";
     return exhaustions > 0
       ? `${coach}: Chill at the two short whistles to save some.`
       : intervals.countDone() < getRepeatsForStar(course.level)
@@ -58,11 +58,13 @@ export function getFinishTip() {
   }
   if (exhaustions >= 2) {
     return hasHills
-      ? `You ran out of breath ${exhaustions} times. On climbs, walk before you have to.`
+      ? `${coach}: Out of breath ${exhaustions} times? On climbs, walk before you have to.`
       : `You ran out of breath ${exhaustions} times. Every stop costs more time than going fast wins.`;
   }
   if (exhaustions === 1) {
-    return "You ran out of breath once. Ease off before your energy runs out and you'll keep running.";
+    return hasHills
+      ? `${coach}: Slow down early on a climb, not when you're out of breath.`
+      : "You ran out of breath once. Ease off before your energy runs out and you'll keep running.";
   }
   if (waitingShare > 0.08) {
     return "You waited at a lot of red lights. Easing off as you get close saves time and energy.";
@@ -80,10 +82,10 @@ export function getFinishTip() {
   }
   if (shares.walk > 0.25) {
     return hasHills
-      ? "Walking the climbs is what experienced trail runners do too."
+      ? `${coach}: Walking the climbs is what trail runners do too.`
       : "Walk breaks are a smart way to finish. Next time, try running a little longer between them.";
   }
   return hasHills
-    ? "Nice! On trails, a steady effort beats a steady pace."
+    ? `${coach}: Well done! A steady effort beats a steady pace.`
     : "Nice, even pacing. Running at a pace you can keep is how you build up to longer runs.";
 }

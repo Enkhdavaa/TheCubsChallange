@@ -7,6 +7,7 @@ export const CLUB_LINKS = {
 };
 
 export const FOUNDER = "Nelson";
+export const COACHES = { intervals: "Yves", hills: "Bogdan" };
 
 export type ClubRunId = "tuesday" | "thursday" | "saturday";
 
@@ -26,7 +27,7 @@ const CLUB_RUNS: Record<ClubRunId, ClubRun> = {
     day: "Tuesday",
     time: "19:00",
     description: "5 km of intervals",
-    coach: "Yves",
+    coach: COACHES.intervals,
   },
   thursday: {
     weekday: 4,
@@ -54,15 +55,9 @@ function describe({ day, time, description }: ClubRun) {
   return `every ${day} ${time}, ${description}`;
 }
 
-// "Coach Yves", or null when the run has no fixed coach
-export function getCoach(id?: ClubRunId) {
-  const name = id && CLUB_RUNS[id].coach;
-  return name ? `Coach ${name}` : null;
-}
-
 export function describeClubRun(id: ClubRunId) {
-  const coach = getCoach(id);
-  return `${coach ? ` with ${coach}` : ""}: ${describe(CLUB_RUNS[id])}`;
+  const { coach } = CLUB_RUNS[id];
+  return `${coach ? ` with Coach ${coach}` : ""}: ${describe(CLUB_RUNS[id])}`;
 }
 
 export function describeNextRun(now = new Date()) {

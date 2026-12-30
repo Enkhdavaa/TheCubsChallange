@@ -1,4 +1,4 @@
-import { ClubRunId, getCoach } from "./club.ts";
+import { ClubRunId, COACHES } from "./club.ts";
 import { readItem, writeItem } from "./helper/storage.ts";
 import { SETTINGS } from "./settings.ts";
 
@@ -57,6 +57,8 @@ export interface Level {
   greeting?: string;
   // Fast and easy by turns
   intervals?: IntervalPlan;
+  // Stands along the course with advice
+  coach?: string;
   // The real club run it's like
   clubRun?: ClubRunId;
   // Race time to finish within for a star. Runs without one aren't a race:
@@ -108,9 +110,10 @@ export const LEVELS: Level[] = [
     // Together with a cool-down of 0.3 km this makes 5 km
     intervals: { warmUpKm: 0.8, repeats: 6, fastKm: 0.4, restKm: 0.3 },
     clubRun: "tuesday",
+    coach: COACHES.intervals,
     greeting: "Hi Yves!",
     intro:
-      `${getCoach("tuesday")} has 6 times 400 m in Turbo for you, with a slow jog to Chill in between. Go fast, but save some for all six.`,
+      `Coach ${COACHES.intervals} has 6 times 400 m in Turbo for you, with a slow jog to Chill in between. Go fast, but save some for all six.`,
     finishTitle: "Turbo Tuesday done!",
     typicalFinish:
       "With intervals the repeats count, not the total time.",
@@ -186,8 +189,10 @@ export const LEVELS: Level[] = [
     timeScale: 1.2,
     difficulty: { start: 0.2, finish: 1 },
     targetSeconds: 46 * 60,
+    coach: COACHES.hills,
+    greeting: "Hi Bogdan!",
     intro:
-      "Hills and rough ground. Choose an effort, not a pace: the same effort is slower uphill. Walking the steep parts is what trail runners do.",
+      `Coach ${COACHES.hills} takes you over the hills. Choose an effort, not a pace: the same effort is slower uphill. Ease off or walk where it's steep.`,
     finishTitle: "You finished a trail run!",
     typicalFinish:
       "Trail times depend on hills and ground, so compare effort, not pace.",
