@@ -14,7 +14,7 @@ import { scene } from "../scene.ts";
 import { placeOnCourse } from "./courseMarkers.ts";
 import { createLook, drawPerson, Look } from "./crowd.ts";
 
-// Where social runs end: a coffee place with Cubs on its terrace
+// Where the Saturday run ends: a coffee place with Cubs on its terrace
 const width = 384;
 const height = 92;
 // World units from the start of the terrace to the finish line
@@ -175,7 +175,7 @@ export class Cafe {
   }
 
   public update() {
-    if (!course.level.isSocial) {
+    if (!course.level.endsAtCafe) {
       this.sprite.visible = false;
       return;
     }

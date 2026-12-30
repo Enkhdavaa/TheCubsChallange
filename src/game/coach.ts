@@ -1,5 +1,6 @@
 import { course } from "./course.ts";
 import { effort } from "./effort.ts";
+import { finalPush } from "./finalPush.ts";
 import { getRepeatsForStar, intervals } from "./intervals.ts";
 import { PACE_ZONE_ORDER, PaceZone } from "./pace.ts";
 import { runState } from "./runState.ts";
@@ -43,6 +44,15 @@ export function getFinishTip() {
       : intervals.countDone() < getRepeatsForStar(course.level)
       ? "Go Fast from the start of each repeat, and save your breath in the rests."
       : "Fast repeats, easy rests. One session like this a week is plenty.";
+  }
+  if (course.level.pushKm) {
+    return !finalPush.wasEasyBefore()
+      ? "Save it for the end: chat first, then speed up in the last km."
+      : exhaustions > 0
+      ? "Out of breath? Steady is fast enough for a strong last km."
+      : !finalPush.wasStrongFinish()
+      ? "You had energy left. Next time, speed up in the last km."
+      : "Easy first, strong at the end: a good way to pace any run.";
   }
   if (exhaustions >= 2) {
     return hasHills

@@ -30,7 +30,7 @@ interface Mood {
 
 const DAY = { skyTop: "#87ceeb", skyBottom: "#c9ebf7", tint: "#ffffff" };
 
-const MOODS: Record<Scenery, Mood[]> = {
+const MOODS: Record<Scenery | "dusk", Mood[]> = {
   // An early start, then a clear morning
   park: [
     {
@@ -73,6 +73,41 @@ const MOODS: Record<Scenery, Mood[]> = {
       at: 1,
       skyTop: "#252b5c",
       skyBottom: "#9a5f8e",
+      tint: "#9793c4",
+      sun: -0.2,
+      night: 1,
+    },
+  ],
+  // After work: the sun sets early on and the city lights come on
+  dusk: [
+    {
+      at: 0,
+      skyTop: "#6f86c4",
+      skyBottom: "#ffb27a",
+      tint: "#ffd9b8",
+      sun: 0.3,
+      night: 0.15,
+    },
+    {
+      at: 0.4,
+      skyTop: "#454a90",
+      skyBottom: "#f0857a",
+      tint: "#cdb0c0",
+      sun: 0.02,
+      night: 0.8,
+    },
+    {
+      at: 0.7,
+      skyTop: "#252b5c",
+      skyBottom: "#8a5a92",
+      tint: "#a39ccb",
+      sun: -0.2,
+      night: 1,
+    },
+    {
+      at: 1,
+      skyTop: "#1b2150",
+      skyBottom: "#5d4a86",
       tint: "#9793c4",
       sun: -0.2,
       night: 1,
@@ -328,19 +363,20 @@ class Atmosphere {
 
   public update() {
     const isReady = runState.phase === "ready";
-    const { scenery } = isReady ? getSelectedLevel() : course.level;
+    const level = isReady ? getSelectedLevel() : course.level;
+    const name = level.mood ?? level.scenery;
     // Small steps, so the sky isn't painted again every frame
     const progress = isReady
       ? 0
       : Math.round(runState.getProgress() * 500) / 500;
 
-    const moods = MOODS[scenery];
+    const moods = MOODS[name];
     const next = Math.max(1, moods.findIndex(({ at }) => at >= progress));
     const [a, b] = [moods[next - 1], moods[next]];
     const share = (progress - a.at) / (b.at - a.at);
     const mix = (from = 0, to = 0) => from + (to - from) * share;
 
-    const key = `${scenery}|${progress}`;
+    const key = `${name}|${progress}`;
     if (key !== this.shownKey) {
       this.shownKey = key;
       this.paintSky(a, b, share);

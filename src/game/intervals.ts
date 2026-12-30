@@ -44,7 +44,7 @@ class Intervals {
     this.lastUnits = 0;
   }
 
-  // Call after the runner has moved
+  // Call every frame while running
   public update(worldSpeed: number) {
     const units = runState.getDistanceUnits();
     const moved = units - this.lastUnits;

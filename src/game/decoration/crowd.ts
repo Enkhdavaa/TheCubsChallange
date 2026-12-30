@@ -164,9 +164,9 @@ export class Crowd {
     scene.add(this.sprite);
   }
 
-  // Social runs end at a coffee place instead
+  // Some runs end at a coffee place instead
   public update() {
-    if (course.level.isSocial) {
+    if (course.level.endsAtCafe) {
       this.sprite.visible = false;
       return;
     }

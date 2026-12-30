@@ -215,27 +215,35 @@ function createBoardTexture(text: string, color: string, textColor: string) {
   return texture;
 }
 
-// Boards where each repeat of an interval run starts and ends
-export class IntervalSigns {
+// Boards where the pace should change: around each repeat of an interval run
+// and at the start of a final push
+export class PaceSigns {
   private signs: { units: number; sprite: THREE.Sprite }[] = [];
-  private textures: { fast: THREE.Texture; rest: THREE.Texture } | null = null;
+  private textures:
+    | { fast: THREE.Texture; rest: THREE.Texture; push: THREE.Texture }
+    | null = null;
 
   public reset() {
     this.signs.forEach(({ sprite }) => removeSprite(sprite));
     this.signs = [];
-    if (course.repeats.length === 0) {
+    const { repeats, pushUnits } = course;
+    if (repeats.length === 0 && pushUnits === null) {
       return;
     }
-    // Drawn on the first interval run, when the font has loaded
+    // Drawn the first time they're needed, when the font has loaded
     this.textures ??= {
       fast: createBoardTexture("FAST", "#c92a2a", "#ffffff"),
       rest: createBoardTexture("REST", "#2b8a3e", "#ffffff"),
+      push: createBoardTexture("1 KM", "#f59f00", "#10131c"),
     };
-    const { fast, rest } = this.textures;
-    this.signs = course.repeats.flatMap(({ startUnits, endUnits }) => [
+    const { fast, rest, push } = this.textures;
+    this.signs = repeats.flatMap(({ startUnits, endUnits }) => [
       { units: startUnits, sprite: createSprite(fast) },
       { units: endUnits, sprite: createSprite(rest) },
     ]);
+    if (pushUnits !== null) {
+      this.signs.push({ units: pushUnits, sprite: createSprite(push) });
+    }
     this.signs.forEach(({ sprite }) => sprite.scale.multiplyScalar(1 / 4));
   }
 

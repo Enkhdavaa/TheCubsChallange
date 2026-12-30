@@ -26,6 +26,8 @@ export class Course {
   public stretches: Stretch[] = [];
   // The parts of an interval run to run fast
   public repeats: Repeat[] = [];
+  // Where to speed up for the last part
+  public pushUnits: number | null = null;
 
   constructor(public level: Level) {
     this.build(level);
@@ -38,6 +40,10 @@ export class Course {
     this.lightUnits = (level.trafficLightsKm ?? []).map((km) =>
       this.unitsFromKm(km)
     );
+
+    this.pushUnits = level.pushKm === undefined
+      ? null
+      : this.goalUnits - this.unitsFromKm(level.pushKm);
 
     const plan = level.intervals;
     this.repeats = Array.from({ length: plan?.repeats ?? 0 }, (_, i) => {

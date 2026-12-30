@@ -2,6 +2,7 @@ import { OUTFITS } from "./characters/main/outfits.ts";
 import { isChattingPace } from "./coach.ts";
 import { effort } from "./effort.ts";
 import { readItem, writeItem } from "./helper/storage.ts";
+import { finalPush } from "./finalPush.ts";
 import { getRepeatsForStar, intervals } from "./intervals.ts";
 import { Level, LEVELS } from "./levels.ts";
 import { formatDuration } from "./pace.ts";
@@ -29,6 +30,13 @@ function describePaceGoal(level: Level) {
       shortLabel: `${count} fast repeats`,
     };
   }
+  if (level.pushKm) {
+    const easyKm = level.distanceKm - level.pushKm;
+    return {
+      label: `Easy for ${easyKm} km, faster in the last`,
+      shortLabel: "Strong finish",
+    };
+  }
   if (level.targetSeconds) {
     const target = formatDuration(level.targetSeconds);
     return { label: `Finish within ${target}`, shortLabel: `Within ${target}` };
@@ -42,6 +50,9 @@ function describePaceGoal(level: Level) {
 function meetsPaceGoal(level: Level, seconds: number) {
   if (level.intervals) {
     return intervals.countDone() >= getRepeatsForStar(level);
+  }
+  if (level.pushKm) {
+    return finalPush.wasEasyBefore() && finalPush.wasStrongFinish();
   }
   return level.targetSeconds
     ? seconds <= level.targetSeconds

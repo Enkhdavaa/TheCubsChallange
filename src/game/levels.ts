@@ -45,14 +45,22 @@ export interface Level {
   // How tricky the items get, from 0 (one at a time) to 1 (long
   // combinations in quick succession), at the start and at the finish
   difficulty: { start: number; finish: number };
-  // Run together at a chatting pace, with coffee at the finish
+  // Fellow Cubs run along at a chatting pace
   isSocial?: boolean;
+  // Coffee instead of a crowd at the finish
+  endsAtCafe?: boolean;
+  // Speed up for this last part, after taking it easy
+  pushKm?: number;
+  // Light and weather, if not the usual for the scenery
+  mood?: "dusk";
+  // What the runner says at the start
+  greeting?: string;
   // Fast and easy by turns
   intervals?: IntervalPlan;
   // The real club run it's like
   clubRun?: ClubRunId;
   // Race time to finish within for a star. Runs without one aren't a race:
-  // that star is for a chatting pace or for running the repeats fast
+  // that star is for the right pace at the right time
   targetSeconds?: number;
   intro: string;
   finishTitle: string;
@@ -79,6 +87,8 @@ export const LEVELS: Level[] = [
     timeScale: 1,
     difficulty: { start: 0, finish: 0.65 },
     isSocial: true,
+    endsAtCafe: true,
+    greeting: "Morning, Cubs! Nice and easy.",
     clubRun: "saturday",
     intro:
       "5 km with the Cubs. If you can still chat, it's the right pace. Go too fast and you'll have to stop for breath. Coffee's at the finish!",
@@ -98,6 +108,7 @@ export const LEVELS: Level[] = [
     // Together with a cool-down of 0.6 km this makes 5 km
     intervals: { warmUpKm: 1, repeats: 6, fastKm: 0.4, restKm: 0.2 },
     clubRun: "tuesday",
+    greeting: "Easy first: warming up",
     intro:
       "Intervals make you faster. Warm up, then run 6 repeats of 400 m Fast. Walk or jog the 200 m in between: the rest is part of the training.",
     finishTitle: "Turbo Tuesday done!",
@@ -105,6 +116,26 @@ export const LEVELS: Level[] = [
       "With intervals the repeats count, not the total time.",
     pickups: ["Turbo Tuesday", "Warm-up", "Good Shoes", "Rest Day"],
     setbacks: ["Overdoing It", "No Sleep", "No Food", "No Water", "Injury"],
+    roadIcons: ["banana", "puddle"],
+  },
+  {
+    id: "thursday-run",
+    name: "Thursday Run",
+    distanceKm: 6,
+    scenery: "city",
+    mood: "dusk",
+    timeScale: 1.2,
+    difficulty: { start: 0.1, finish: 0.7 },
+    isSocial: true,
+    pushKm: 1,
+    clubRun: "thursday",
+    greeting: "Evening, Cubs! Let's chat.",
+    intro:
+      "6 km after work with the Cubs. Stay at a chatting pace, nobody gets left behind. In the last km you all speed up and finish strong.",
+    finishTitle: "6 km done, Cubs!",
+    typicalFinish: "On Thursdays the club runs at about 6:00 per km.",
+    pickups: ["Regular Run", "Social Run", "Good Shoes", "Rest Day", "Warm-up"],
+    setbacks: ["No Food", "No Run", "Bad Weather", "No Water", "Overdoing It"],
     roadIcons: ["banana", "puddle"],
   },
   {
@@ -116,7 +147,7 @@ export const LEVELS: Level[] = [
     difficulty: { start: 0.2, finish: 0.85 },
     targetSeconds: 68 * 60,
     intro:
-      "Twice as far, through Eindhoven: past the Catharinakerk, the Witte Dame, Strijp-S and the Evoluon. Pick a pace you can hold for an hour. Red lights stop you: ease off when you see one, and use the wait to catch your breath.",
+      "Twice as far, past Eindhoven's landmarks. Pick a pace you can hold for an hour. Ease off for red lights and use the wait to catch your breath.",
     finishTitle: "You ran a city 10K!",
     typicalFinish: "Most new runners finish a 10K in 60 to 80 minutes.",
     pickups: [

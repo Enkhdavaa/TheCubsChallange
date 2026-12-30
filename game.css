@@ -212,7 +212,7 @@ canvas {
   background: #868e96;
 }
 
-/* Where the repeats are along the course */
+/* Where to go fast along the course */
 .meter-repeats {
   position: absolute;
   inset: 0;
@@ -695,8 +695,8 @@ canvas {
 
 /* Choose a run: one button per level */
 .level-picker {
-  display: grid;
-  grid-template-columns: auto auto;
+  display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 0.4em;
   margin-bottom: 0.7em;
@@ -1309,6 +1309,21 @@ kbd {
 .is-tall .overlay {
   justify-content: center;
   padding: 3.4em 0.8em 1em;
+}
+
+/* Upright there's room for two next to each other */
+.is-tall .level-picker {
+  display: grid;
+  grid-template-columns: auto auto;
+}
+
+.is-tall .level-picker .level-button:last-child:nth-child(odd) {
+  grid-column: span 2;
+  justify-self: center;
+}
+
+.game:not(.is-tall) #start-card {
+  max-width: min(90cqw, 34em);
 }
 
 .is-tall .game-title {

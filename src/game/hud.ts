@@ -14,6 +14,7 @@ import {
   selectOutfit,
 } from "./characters/main/outfits.ts";
 import { CLUB_LINKS, describeClubRun, describeNextRun } from "./club.ts";
+import { finalPush } from "./finalPush.ts";
 import { intervals } from "./intervals.ts";
 import { countStars, getGoals, GoalResult, loadEarned } from "./goals.ts";
 import { getItemTip } from "./items.ts";
@@ -143,7 +144,12 @@ export class Hud {
           this.say("Out of energy! Catching my breath…", null);
           break;
         case "walking":
-          this.say("Walking until I recover", null);
+          this.say(
+            course.level.isSocial
+              ? "Walking. The group waits for me!"
+              : "Walking until I recover",
+            null,
+          );
           break;
         case "rhythm":
           this.say("Found my rhythm! This saves energy");
@@ -342,14 +348,17 @@ export class Hud {
     this.updatePacePanel();
   }
 
-  // A box for every repeat, and where they are along the course
+  // A box for every repeat, and where to go fast along the course
   private setUpRepeats() {
-    const { repeats, goalUnits } = course;
+    const { repeats, goalUnits, pushUnits } = course;
+    const fastParts = pushUnits === null
+      ? repeats
+      : [...repeats, { startUnits: pushUnits, endUnits: goalUnits }];
     byId("hud-intervals").hidden = repeats.length === 0;
     this.repeatBoxes = repeats.map(() => document.createElement("span"));
     byId("hud-repeat-boxes").replaceChildren(...this.repeatBoxes);
     byId("hud-repeats").replaceChildren(
-      ...repeats.map(({ startUnits, endUnits }) => {
+      ...fastParts.map(({ startUnits, endUnits }) => {
         const mark = document.createElement("span");
         mark.style.left = `${(startUnits / goalUnits) * 100}%`;
         mark.style.width = `${((endUnits - startUnits) / goalUnits) * 100}%`;
@@ -369,7 +378,8 @@ export class Hud {
       this.setText(byId("hud-interval-label"), intervals.getLabel());
     }
     // The button to press now
-    const suggested = intervals.getSuggestedZone();
+    const suggested = intervals.getSuggestedZone() ??
+      finalPush.getSuggestedZone();
     this.paceButtons.forEach((button, zone) => {
       button.classList.toggle("is-suggested", zone === suggested);
     });

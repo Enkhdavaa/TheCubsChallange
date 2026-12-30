@@ -2,18 +2,21 @@ import { Outfit, OUTFITS } from "./characters/main/outfits.ts";
 import { mainCharacter } from "./characters/main/mainCharacter.ts";
 import { createRunnerFlipBook } from "./characters/main/runnerFlipBook.ts";
 import { RunnerAnimation } from "./characters/main/runnerArt.ts";
+import { finalPush } from "./finalPush.ts";
 import { getDeltaTime } from "./helper/frameCallback.ts";
 import { getSelectedLevel } from "./levels.ts";
 import { getWorldSpeed } from "./pace.ts";
 import { getCharacterPosition } from "./positions.ts";
 import { runState } from "./runState.ts";
 
-// Fellow Cubs on social runs. They keep to a chatting pace: run faster and
-// they fall behind, slow down and they come back. Nobody is left behind, so
+// Fellow Cubs on social runs. They keep to a chatting pace, except in a final
+// push, when they speed up too: run faster and they fall behind, slow down and they come back. Nobody is left behind, so
 // they never run ahead
 
 const chattingSpeed = getWorldSpeed("easy");
-const catchUpSpeed = chattingSpeed * 1.25;
+const pushSpeed = getWorldSpeed("fast");
+// How much quicker than their own pace they come back
+const catchUpFactor = 1.25;
 // Slower than halfway between walking and easy looks like walking
 const walkBelow = (getWorldSpeed("walk") + chattingSpeed) / 2;
 // World units behind the runner: out of the chat, back in it, and the most
@@ -103,7 +106,10 @@ export class RunningGroup {
         break;
       case "finished":
         // Whoever was behind still comes in
-        this.gap = Math.min(0, this.gap + catchUpSpeed * getDeltaTime());
+        this.gap = Math.min(
+          0,
+          this.gap + chattingSpeed * catchUpFactor * getDeltaTime(),
+        );
         this.show(this.gap < 0 ? "run" : "cheer");
         break;
     }
@@ -112,8 +118,9 @@ export class RunningGroup {
 
   private run() {
     const runnerSpeed = mainCharacter.getWorldSpeed();
-    const isTooFast = runnerSpeed > chattingSpeed;
-    let speed = isTooFast ? chattingSpeed : catchUpSpeed;
+    const ownSpeed = finalPush.isPushing() ? pushSpeed : chattingSpeed;
+    const isTooFast = runnerSpeed > ownSpeed;
+    let speed = isTooFast ? ownSpeed : ownSpeed * catchUpFactor;
     this.gap += (speed - runnerSpeed) * getDeltaTime();
     if (this.gap >= 0) {
       this.gap = 0;
