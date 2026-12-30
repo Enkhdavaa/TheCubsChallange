@@ -1,6 +1,7 @@
 import { createRunnerFlipBook } from "./characters/main/runnerFlipBook.ts";
 import { course, getHillSpeedFactor } from "./course.ts";
 import { readItem, writeItem } from "./helper/storage.ts";
+import { isRace } from "./levels.ts";
 import { getWorldSpeed } from "./pace.ts";
 import { getCharacterPosition } from "./positions.ts";
 import { runState } from "./runState.ts";
@@ -51,9 +52,10 @@ export class Ghost {
     });
   }
 
-  // Loads the ghost of the course about to be run. Social runs aren't a race
+  // Loads the ghost of the course about to be run. Only where being quick is
+  // the point
   public start() {
-    this.run = course.level.isSocial ? null : loadGhost(course.level.id);
+    this.run = isRace(course.level) ? loadGhost(course.level.id) : null;
     this.recorded = [];
     this.show(null);
   }
@@ -70,7 +72,7 @@ export class Ghost {
   // Keeps this run as the new ghost if it was faster
   public finish() {
     this.hide();
-    if (course.level.isSocial) {
+    if (!isRace(course.level)) {
       return;
     }
     const seconds = runState.getElapsed();

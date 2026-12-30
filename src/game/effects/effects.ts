@@ -15,6 +15,7 @@ import { particles } from "./particles.ts";
 const DUST_COLORS: Record<Scenery, string[]> = {
   park: ["#d9c8a0", "#c4b083", "#e8dcbc"],
   city: ["#9aa0a6", "#7d838a"],
+  track: ["#e08a6f", "#cd674d", "#efb09c"],
   trail: ["#b08a62", "#9a7350", "#c7a27a"],
 };
 

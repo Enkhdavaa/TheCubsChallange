@@ -13,7 +13,8 @@ import {
   OUTFITS,
   selectOutfit,
 } from "./characters/main/outfits.ts";
-import { CLUB_LINKS, describeNextRun, describeSaturdayRun } from "./club.ts";
+import { CLUB_LINKS, describeClubRun, describeNextRun } from "./club.ts";
+import { intervals } from "./intervals.ts";
 import { countStars, getGoals, GoalResult, loadEarned } from "./goals.ts";
 import { getItemTip } from "./items.ts";
 import { Entry } from "./leaderboard.ts";
@@ -106,6 +107,7 @@ export class Hud {
   private levelButtons = new Map<string, HTMLButtonElement>();
   private shownText = new Map<HTMLElement, string>();
   private shownEnergyLevel = "";
+  private repeatBoxes: HTMLElement[] = [];
   private shownHillFactor = 1;
   private bubbleHideAt: number | null = null;
   private tipHideAt: number | null = null;
@@ -335,8 +337,42 @@ export class Hud {
     if (hasHills) {
       this.drawElevation();
     }
+    this.setUpRepeats();
     this.shownHillFactor = 0;
     this.updatePacePanel();
+  }
+
+  // A box for every repeat, and where they are along the course
+  private setUpRepeats() {
+    const { repeats, goalUnits } = course;
+    byId("hud-intervals").hidden = repeats.length === 0;
+    this.repeatBoxes = repeats.map(() => document.createElement("span"));
+    byId("hud-repeat-boxes").replaceChildren(...this.repeatBoxes);
+    byId("hud-repeats").replaceChildren(
+      ...repeats.map(({ startUnits, endUnits }) => {
+        const mark = document.createElement("span");
+        mark.style.left = `${(startUnits / goalUnits) * 100}%`;
+        mark.style.width = `${((endUnits - startUnits) / goalUnits) * 100}%`;
+        return mark;
+      }),
+    );
+  }
+
+  private updateRepeats() {
+    const results = intervals.getResults();
+    this.repeatBoxes.forEach((box, i) => {
+      if (box.dataset.result !== results[i]) {
+        box.dataset.result = results[i];
+      }
+    });
+    if (this.repeatBoxes.length > 0) {
+      this.setText(byId("hud-interval-label"), intervals.getLabel());
+    }
+    // The button to press now
+    const suggested = intervals.getSuggestedZone();
+    this.paceButtons.forEach((button, zone) => {
+      button.classList.toggle("is-suggested", zone === suggested);
+    });
   }
 
   public showResult(
@@ -371,13 +407,15 @@ export class Hud {
     this.prepareShare(level, seconds, goals.met.size);
 
     byId("finish-stats").textContent = [
-      `In rhythm ${getRhythmPercent()}%`,
+      level.intervals
+        ? `Fast repeats ${intervals.countDone()} of ${level.intervals.repeats}`
+        : `In rhythm ${getRhythmPercent()}%`,
       countOf(runState.pickups, "good habit"),
       countOf(runState.hits, "setback"),
     ].join(" · ");
 
-    byId("invite-text").textContent = level.isSocial
-      ? `Now run it for real: ${describeSaturdayRun()}. New runners welcome!`
+    byId("invite-text").textContent = level.clubRun
+      ? `Now run it for real: ${describeClubRun(level.clubRun)}. New runners welcome!`
       : `Run with us in Eindhoven: ${describeNextRun()}. New runners welcome!`;
 
     this.showZoneBreakdown();
@@ -507,6 +545,8 @@ export class Hud {
         (runState.getProgress() * 100 - 1.5).toFixed(1),
       );
     }
+
+    this.updateRepeats();
 
     const energyShare = effort.getEnergyShare();
     this.energyFill.style.transform = `scaleX(${energyShare})`;

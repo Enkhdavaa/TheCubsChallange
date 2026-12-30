@@ -186,6 +186,66 @@ function getSignTexture(percent: number) {
   return texture;
 }
 
+// A board in a pace color that says what to do from here on
+function createBoardTexture(text: string, color: string, textColor: string) {
+  // Drawn at 4 canvas pixels per art pixel so the text stays sharp
+  const scale = 4;
+  const canvas = document.createElement("canvas");
+  canvas.width = 30 * scale;
+  canvas.height = 30 * scale;
+  const ctx = canvas.getContext("2d")!;
+  const rect = (x: number, y: number, w: number, h: number, fill: string) => {
+    ctx.fillStyle = fill;
+    ctx.fillRect(x * scale, y * scale, w * scale, h * scale);
+  };
+  rect(5, 12, 2, 18, "#495057");
+  rect(23, 12, 2, 18, "#495057");
+  rect(0, 0, 30, 14, "#10131c");
+  rect(1, 1, 28, 12, "#f1f3f5");
+  rect(2, 2, 26, 10, color);
+
+  ctx.font = `${9 * scale}px ${PIXEL_FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = textColor;
+  ctx.fillText(text, 15 * scale, 7.5 * scale);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+// Boards where each repeat of an interval run starts and ends
+export class IntervalSigns {
+  private signs: { units: number; sprite: THREE.Sprite }[] = [];
+  private textures: { fast: THREE.Texture; rest: THREE.Texture } | null = null;
+
+  public reset() {
+    this.signs.forEach(({ sprite }) => removeSprite(sprite));
+    this.signs = [];
+    if (course.repeats.length === 0) {
+      return;
+    }
+    // Drawn on the first interval run, when the font has loaded
+    this.textures ??= {
+      fast: createBoardTexture("FAST", "#c92a2a", "#ffffff"),
+      rest: createBoardTexture("REST", "#2b8a3e", "#ffffff"),
+    };
+    const { fast, rest } = this.textures;
+    this.signs = course.repeats.flatMap(({ startUnits, endUnits }) => [
+      { units: startUnits, sprite: createSprite(fast) },
+      { units: endUnits, sprite: createSprite(rest) },
+    ]);
+    this.signs.forEach(({ sprite }) => sprite.scale.multiplyScalar(1 / 4));
+  }
+
+  public update() {
+    this.signs.forEach(({ units, sprite }) => {
+      placeOnCourse(sprite, units, ROAD_BACK_Y, -0.5);
+    });
+  }
+}
+
 // Signs at the start of each climb and descent on trail runs
 export class HillSigns {
   private signs: { units: number; sprite: THREE.Sprite }[] = [];

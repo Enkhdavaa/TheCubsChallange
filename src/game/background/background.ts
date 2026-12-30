@@ -7,6 +7,7 @@ import { addSkyPlaneToScene } from "./sky.ts";
 import { RepeatingImagePosition } from "./repeatingImagePosition.ts";
 import { createCityLayers, createLitWindows } from "./cityTexture.ts";
 import { createParkLayers } from "./parkTexture.ts";
+import { createTrackLayers } from "./trackTexture.ts";
 import { createTrailLayers } from "./trailTexture.ts";
 import { PARALLAX, PIXELS_PER_UNIT, SceneryLayer } from "./tileCanvas.ts";
 import { mainCharacter } from "../characters/main/mainCharacter.ts";
@@ -23,6 +24,7 @@ const farFollow = 0.4;
 export const drawScenery: Record<Scenery, () => SceneryLayer[]> = {
   city: createCityLayers,
   park: createParkLayers,
+  track: createTrackLayers,
   trail: createTrailLayers,
 };
 const sceneries = new Map<Scenery, THREE.Mesh[]>();

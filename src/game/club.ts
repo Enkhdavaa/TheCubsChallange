@@ -6,6 +6,8 @@ export const CLUB_LINKS = {
   strava: "https://www.strava.com/clubs/1193808",
 };
 
+export type ClubRunId = "tuesday" | "thursday" | "saturday";
+
 interface ClubRun {
   // As in Date.getDay(): 0 is Sunday
   weekday: number;
@@ -14,23 +16,26 @@ interface ClubRun {
   description: string;
 }
 
-const SATURDAY_RUN: ClubRun = {
-  weekday: 6,
-  day: "Saturday",
-  time: "09:15",
-  description: "5 km, then coffee",
-};
-
-const CLUB_RUNS: ClubRun[] = [
-  {
+const CLUB_RUNS: Record<ClubRunId, ClubRun> = {
+  tuesday: {
     weekday: 2,
     day: "Tuesday",
     time: "19:00",
     description: "5 km of intervals",
   },
-  { weekday: 4, day: "Thursday", time: "19:00", description: "6 km, easy" },
-  SATURDAY_RUN,
-];
+  thursday: {
+    weekday: 4,
+    day: "Thursday",
+    time: "19:00",
+    description: "6 km, easy",
+  },
+  saturday: {
+    weekday: 6,
+    day: "Saturday",
+    time: "09:15",
+    description: "5 km, then coffee",
+  },
+};
 
 // Days until a run; one that already started today is a week away
 function getDaysUntil({ weekday, time }: ClubRun, now: Date) {
@@ -44,12 +49,12 @@ function describe({ day, time, description }: ClubRun) {
   return `every ${day} ${time}, ${description}`;
 }
 
-export function describeSaturdayRun() {
-  return describe(SATURDAY_RUN);
+export function describeClubRun(id: ClubRunId) {
+  return describe(CLUB_RUNS[id]);
 }
 
 export function describeNextRun(now = new Date()) {
-  const [next] = [...CLUB_RUNS].sort((a, b) =>
+  const [next] = Object.values(CLUB_RUNS).sort((a, b) =>
     getDaysUntil(a, now) - getDaysUntil(b, now)
   );
   return describe(next);

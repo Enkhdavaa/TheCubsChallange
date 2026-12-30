@@ -1,12 +1,22 @@
+import type { ClubRunId } from "./club.ts";
 import { readItem, writeItem } from "./helper/storage.ts";
 import { SETTINGS } from "./settings.ts";
 
-export type Scenery = "city" | "park" | "trail";
+export type Scenery = "city" | "park" | "track" | "trail";
 
 export interface Hill {
   km: number;
   // Percent; negative is downhill
   grade: number;
+}
+
+// Fast repeats with a rest between each two, after a warm-up. What's left of
+// the distance is the cool-down
+export interface IntervalPlan {
+  warmUpKm: number;
+  repeats: number;
+  fastKm: number;
+  restKm: number;
 }
 
 export type LandmarkName =
@@ -37,8 +47,12 @@ export interface Level {
   difficulty: { start: number; finish: number };
   // Run together at a chatting pace, with coffee at the finish
   isSocial?: boolean;
-  // Race time to finish within for a star. Without one, that star is for
-  // keeping to a chatting pace
+  // Fast and easy by turns
+  intervals?: IntervalPlan;
+  // The real club run it's like
+  clubRun?: ClubRunId;
+  // Race time to finish within for a star. Runs without one aren't a race:
+  // that star is for a chatting pace or for running the repeats fast
   targetSeconds?: number;
   intro: string;
   finishTitle: string;
@@ -65,12 +79,32 @@ export const LEVELS: Level[] = [
     timeScale: 1,
     difficulty: { start: 0, finish: 0.65 },
     isSocial: true,
+    clubRun: "saturday",
     intro:
       "5 km with the Cubs. If you can still chat, it's the right pace. Go too fast and you'll have to stop for breath. Coffee's at the finish!",
     finishTitle: "Well run! Coffee time.",
     typicalFinish: "Most people finish their first 5K in 30 to 40 minutes.",
     pickups: ["Social Run", "Rest Day", "Good Shoes", "Warm-up", "Regular Run"],
     setbacks: ["No Sleep", "No Food", "No Water", "Overdoing It", "Injury"],
+    roadIcons: ["banana", "puddle"],
+  },
+  {
+    id: "turbo-tuesday",
+    name: "Turbo Tuesday",
+    distanceKm: 5,
+    scenery: "track",
+    timeScale: 1,
+    difficulty: { start: 0, finish: 0.4 },
+    // Together with a cool-down of 0.6 km this makes 5 km
+    intervals: { warmUpKm: 1, repeats: 6, fastKm: 0.4, restKm: 0.2 },
+    clubRun: "tuesday",
+    intro:
+      "Intervals make you faster. Warm up, then run 6 repeats of 400 m Fast. Walk or jog the 200 m in between: the rest is part of the training.",
+    finishTitle: "Turbo Tuesday done!",
+    typicalFinish:
+      "With intervals the repeats count, not the total time.",
+    pickups: ["Turbo Tuesday", "Warm-up", "Good Shoes", "Rest Day"],
+    setbacks: ["Overdoing It", "No Sleep", "No Food", "No Water", "Injury"],
     roadIcons: ["banana", "puddle"],
   },
   {
@@ -145,6 +179,11 @@ export const LEVELS: Level[] = [
     ],
   },
 ];
+
+// Whether being quick is the point
+export function isRace(level: Level) {
+  return level.targetSeconds !== undefined;
+}
 
 // The time a real runner would have taken for this many seconds of play
 export function getRaceSeconds(level: Level, playSeconds: number) {

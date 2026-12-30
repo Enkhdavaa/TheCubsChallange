@@ -2,6 +2,7 @@ import { OUTFITS } from "./characters/main/outfits.ts";
 import { isChattingPace } from "./coach.ts";
 import { effort } from "./effort.ts";
 import { readItem, writeItem } from "./helper/storage.ts";
+import { getRepeatsForStar, intervals } from "./intervals.ts";
 import { Level, LEVELS } from "./levels.ts";
 import { formatDuration } from "./pace.ts";
 import { loadBest } from "./personalBest.ts";
@@ -19,9 +20,35 @@ export interface Goal {
 
 const storageKey = (levelId: string) => `cubs-run:stars:${levelId}`;
 
+// The third star, about what the run is for
+function describePaceGoal(level: Level) {
+  if (level.intervals) {
+    const count = getRepeatsForStar(level);
+    return {
+      label: `Run ${count} of ${level.intervals.repeats} repeats fast`,
+      shortLabel: `${count} fast repeats`,
+    };
+  }
+  if (level.targetSeconds) {
+    const target = formatDuration(level.targetSeconds);
+    return { label: `Finish within ${target}`, shortLabel: `Within ${target}` };
+  }
+  return {
+    label: "Chatting pace for most of the run",
+    shortLabel: "Chatting pace",
+  };
+}
+
+function meetsPaceGoal(level: Level, seconds: number) {
+  if (level.intervals) {
+    return intervals.countDone() >= getRepeatsForStar(level);
+  }
+  return level.targetSeconds
+    ? seconds <= level.targetSeconds
+    : isChattingPace();
+}
+
 export function getGoals(level: Level): Goal[] {
-  const { targetSeconds } = level;
-  const target = targetSeconds && formatDuration(targetSeconds);
   return [
     { id: "finish", label: "Finish the run", shortLabel: "Finished" },
     {
@@ -29,13 +56,7 @@ export function getGoals(level: Level): Goal[] {
       label: "Never run out of breath",
       shortLabel: "Never out of breath",
     },
-    {
-      id: "pace",
-      label: target
-        ? `Finish within ${target}`
-        : "Chatting pace for most of the run",
-      shortLabel: target ? `Within ${target}` : "Chatting pace",
-    },
+    { id: "pace", ...describePaceGoal(level) },
   ];
 }
 
@@ -72,8 +93,7 @@ export function recordGoals(level: Level, seconds: number): GoalResult {
   if (effort.exhaustions === 0) {
     met.add("breath");
   }
-  const { targetSeconds } = level;
-  if (targetSeconds ? seconds <= targetSeconds : isChattingPace()) {
+  if (meetsPaceGoal(level, seconds)) {
     met.add("pace");
   }
 

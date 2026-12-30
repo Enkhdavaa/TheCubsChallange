@@ -1,5 +1,6 @@
 import { course } from "./course.ts";
 import { effort } from "./effort.ts";
+import { getRepeatsForStar, intervals } from "./intervals.ts";
 import { PACE_ZONE_ORDER, PaceZone } from "./pace.ts";
 import { runState } from "./runState.ts";
 
@@ -36,6 +37,13 @@ export function getFinishTip() {
   const hasHills = course.stretches.length > 0;
   const waitingShare = effort.waitingSeconds / runState.getElapsed();
 
+  if (course.level.intervals) {
+    return exhaustions > 0
+      ? "Out of breath? Walk the rests, so there's energy for the next repeat."
+      : intervals.countDone() < getRepeatsForStar(course.level)
+      ? "Go Fast from the start of each repeat, and save your breath in the rests."
+      : "Fast repeats, easy rests. One session like this a week is plenty.";
+  }
   if (exhaustions >= 2) {
     return hasHills
       ? `You ran out of breath ${exhaustions} times. On climbs, walk before you have to.`

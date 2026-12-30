@@ -29,6 +29,7 @@
               <span class="ghost-gap" id="ghost-gap" title="Compared with your ghost, an earlier run"></span>
             </div>
             <div class="meter">
+              <div class="meter-repeats" id="hud-repeats"></div>
               <div class="meter-fill" id="hud-distance-fill"></div>
               <div class="ghost-marker" id="ghost-marker" hidden></div>
             </div>
@@ -41,6 +42,10 @@
             <div class="hud-label" id="hud-energy-label">Energy</div>
             <div class="meter">
               <div class="meter-fill" id="hud-energy-fill"></div>
+            </div>
+            <div class="hud-hills" id="hud-intervals" hidden>
+              <div class="repeats" id="hud-repeat-boxes" aria-hidden="true"></div>
+              <div class="hud-label" id="hud-interval-label"></div>
             </div>
             <div class="hud-hills" id="hud-hills" hidden>
               <svg

@@ -187,6 +187,44 @@ canvas {
   font-size: 0.85em;
 }
 
+/* Interval runs: a box for every fast repeat */
+.repeats {
+  display: flex;
+  gap: 0.25em;
+}
+
+.repeats span {
+  flex: 1;
+  height: 0.7em;
+  background: rgba(16, 19, 28, 0.6);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.repeats [data-result="current"] {
+  background: #ff6b6b;
+}
+
+.repeats [data-result="done"] {
+  background: var(--highlight);
+}
+
+.repeats [data-result="missed"] {
+  background: #868e96;
+}
+
+/* Where the repeats are along the course */
+.meter-repeats {
+  position: absolute;
+  inset: 0;
+}
+
+.meter-repeats span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #e03131;
+}
+
 /* Bars drawn as segments, like an old game's health bar */
 .meter {
   position: relative;
@@ -474,6 +512,21 @@ canvas {
     0 0 0 2px var(--ink);
 }
 
+/* Interval runs: the pace to change to now */
+.pace-button.is-suggested {
+  opacity: 1;
+  animation: suggest 0.5s steps(2, jump-none) infinite;
+}
+
+@keyframes suggest {
+  to {
+    border-color: var(--highlight);
+    box-shadow:
+      var(--bevel),
+      0 0 0 3px var(--highlight);
+  }
+}
+
 .pace-button:disabled {
   opacity: 0.2;
   cursor: default;
@@ -642,9 +695,9 @@ canvas {
 
 /* Choose a run: one button per level */
 .level-picker {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto;
   justify-content: center;
-  flex-wrap: wrap;
   gap: 0.4em;
   margin-bottom: 0.7em;
   pointer-events: auto;
@@ -871,6 +924,7 @@ canvas {
 }
 
 @container (max-height: 420px) {
+  #start-card,
   #finish-card {
     padding-block: 0.5em;
   }
@@ -1300,5 +1354,10 @@ kbd {
   .hud-energy .meter-fill,
   .finish-goals .star {
     animation: none !important;
+  }
+
+  .pace-button.is-suggested {
+    border-color: var(--highlight);
+    animation: none;
   }
 }

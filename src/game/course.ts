@@ -8,6 +8,11 @@ export interface Stretch {
   grade: number;
 }
 
+export interface Repeat {
+  startUnits: number;
+  endUnits: number;
+}
+
 // Longer runs are squeezed more, so a world unit covers more ground
 export function getMetersPerUnit(level: Level) {
   return SETTINGS.METERS_PER_UNIT * level.timeScale;
@@ -19,6 +24,8 @@ export class Course {
   public goalUnits = 0;
   public lightUnits: number[] = [];
   public stretches: Stretch[] = [];
+  // The parts of an interval run to run fast
+  public repeats: Repeat[] = [];
 
   constructor(public level: Level) {
     this.build(level);
@@ -31,6 +38,16 @@ export class Course {
     this.lightUnits = (level.trafficLightsKm ?? []).map((km) =>
       this.unitsFromKm(km)
     );
+
+    const plan = level.intervals;
+    this.repeats = Array.from({ length: plan?.repeats ?? 0 }, (_, i) => {
+      const { warmUpKm, fastKm, restKm } = plan!;
+      const startKm = warmUpKm + i * (fastKm + restKm);
+      return {
+        startUnits: this.unitsFromKm(startKm),
+        endUnits: this.unitsFromKm(startKm + fastKm),
+      };
+    });
 
     let startUnits = 0;
     this.stretches = (level.hills ?? []).map(({ km, grade }) => {

@@ -6,7 +6,7 @@ import {
   FRAME_SIZE,
 } from "./characters/main/runnerArt.ts";
 import { PIXEL_FONT } from "./helper/pixelFont.ts";
-import { Level } from "./levels.ts";
+import { isRace, Level } from "./levels.ts";
 import { formatDuration } from "./pace.ts";
 
 // A picture of the result to send to friends, drawn from the same pixel art
@@ -41,7 +41,7 @@ export function getShareText({ level, seconds, stars }: ShareResult) {
   return `I ran the ${level.name} in ${
     formatDuration(seconds)
   } ${starText} in The Cubs Run Club. ${
-    level.isSocial ? "Come run with us!" : "Can you beat me?"
+    isRace(level) ? "Can you beat me?" : "Come run with us!"
   }`;
 }
 

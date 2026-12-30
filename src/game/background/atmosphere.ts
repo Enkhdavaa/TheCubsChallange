@@ -78,6 +78,32 @@ const MOODS: Record<Scenery, Mood[]> = {
       night: 1,
     },
   ],
+  // A summer evening: the sun goes down behind the floodlights
+  track: [
+    {
+      at: 0,
+      skyTop: "#7fb8e0",
+      skyBottom: "#ffe2ad",
+      tint: "#fff0da",
+      sun: 0.42,
+    },
+    {
+      at: 0.5,
+      skyTop: "#6d74b8",
+      skyBottom: "#ff9e68",
+      tint: "#ffd2b0",
+      sun: 0.16,
+      night: 0.2,
+    },
+    {
+      at: 1,
+      skyTop: "#343b78",
+      skyBottom: "#d9748a",
+      tint: "#cbbfe0",
+      sun: -0.15,
+      night: 0.9,
+    },
+  ],
   // A shower halfway, and a rainbow after it
   trail: [
     { at: 0, ...DAY, sun: 0.7 },

@@ -2,7 +2,11 @@ import { MainCharacterStart } from "./characters/main/characterControl.ts";
 import { mainCharacter } from "./characters/main/mainCharacter.ts";
 import { LoadBackground, showScenery } from "./background/background.ts";
 import { FinishLine } from "./decoration/finishLine.ts";
-import { HillSigns, TrafficLights } from "./decoration/courseMarkers.ts";
+import {
+  HillSigns,
+  IntervalSigns,
+  TrafficLights,
+} from "./decoration/courseMarkers.ts";
 import { Landmarks } from "./decoration/landmarks.ts";
 import { Crowd } from "./decoration/crowd.ts";
 import { Cafe } from "./decoration/cafe.ts";
@@ -16,6 +20,7 @@ import { course, getHillEnergy, getHillSpeedFactor, Stretch } from "./course.ts"
 import { runState } from "./runState.ts";
 import { effort } from "./effort.ts";
 import { getSelectedLevel, onLevelChange } from "./levels.ts";
+import { intervals } from "./intervals.ts";
 import { Ghost } from "./ghost.ts";
 import { RunningGroup } from "./runningGroup.ts";
 import { recordGoals } from "./goals.ts";
@@ -43,6 +48,7 @@ const lastStretch = 0.88;
 let isLastStretch = false;
 const trafficLights = new TrafficLights();
 const hillSigns = new HillSigns();
+const intervalSigns = new IntervalSigns();
 const landmarks = new Landmarks((message) => hud.say(message));
 landmarks.reset(getSelectedLevel());
 
@@ -108,6 +114,29 @@ onLevelChange((level) => {
   hud.showLevel(level);
 });
 
+intervals.onEvent((event) => {
+  const number = intervals.getNumber();
+  switch (event) {
+    case "ready":
+      hud.say(`Repeat ${number} coming up: get ready!`);
+      break;
+    case "fast":
+      sound.greenLight();
+      hud.say(`Repeat ${number}: go fast!`);
+      break;
+    case "done":
+      sound.rhythm();
+      hud.say("Good one! Walk or jog now");
+      break;
+    case "missed":
+      hud.say("Rest now, then go faster");
+      break;
+    case "cooldown":
+      hud.say("That was the last one! Easy to the finish", 3);
+      break;
+  }
+});
+
 let wasWaiting = false;
 let currentStretch: Stretch | null = null;
 
@@ -121,6 +150,8 @@ runState.onPhaseChange((phase) => {
     spawner.reset();
     trafficLights.reset();
     hillSigns.reset();
+    intervalSigns.reset();
+    intervals.reset();
     landmarks.reset(course.level);
     tipsShown.clear();
     wasWaiting = false;
@@ -133,6 +164,8 @@ runState.onPhaseChange((phase) => {
     leaderboard.startRun(course.level);
     if (course.level.isSocial) {
       hud.say("Morning, Cubs! Nice and easy.");
+    } else if (course.level.intervals) {
+      hud.say("Easy first: warming up");
     } else if (ghost.getProgress() !== null) {
       hud.say("Racing my earlier self!");
     }
@@ -199,7 +232,11 @@ function updateCourse(deltaTime: number) {
     sound.cheer();
   }
 
-  if (!isLastStretch && runState.getProgress() > lastStretch) {
+  // Interval runs end with a cool-down
+  if (
+    !isLastStretch && !course.level.intervals &&
+    runState.getProgress() > lastStretch
+  ) {
     isLastStretch = true;
     hud.say(
       course.level.isSocial
@@ -210,7 +247,11 @@ function updateCourse(deltaTime: number) {
   }
 
   effort.update(deltaTime, isWaiting, getHillEnergy(grade));
-  runState.update(deltaTime, mainCharacter.getWorldSpeed(), stopUnits);
+  const speed = mainCharacter.getWorldSpeed();
+  runState.update(deltaTime, speed, stopUnits);
+  if (runState.phase === "running") {
+    intervals.update(speed);
+  }
 }
 
 addFrameCallback(() => {
@@ -232,6 +273,7 @@ addFrameCallback(() => {
   spawner.update();
   trafficLights.update();
   hillSigns.update();
+  intervalSigns.update();
   landmarks.update();
   crowd.update();
   cafe.update();
