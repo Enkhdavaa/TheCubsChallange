@@ -101,7 +101,7 @@ export class Hud {
   private helpButton = byId("help-button");
   private shareButton = byId("share-button");
   private outfitButtons = new Map<Outfit, HTMLButtonElement>();
-  // New players see how to play; after a first finish, goals and outfits
+  // New players see how to play; after a first finish, the goals
   private isHelpOpen = false;
 
   private paceButtons = new Map<PaceZone, HTMLButtonElement>();
@@ -217,13 +217,15 @@ export class Hud {
       : `Your best: ${formatDuration(best)}`;
   }
 
-  // How to play for newcomers, otherwise the stars to earn and the outfits
+  // How to play for newcomers, otherwise the stars to earn; and the outfits
   private showGoals(level: Level) {
     const stars = countStars();
     const isNew = stars === 0;
     byId("how-to").hidden = !isNew && !this.isHelpOpen;
     byId("start-goals").hidden = isNew || this.isHelpOpen;
-    byId("outfit-hint").hidden = isNew || this.isHelpOpen;
+    // Reopened help is shown next to a best time, which leaves no room
+    byId("wardrobe").hidden = this.isHelpOpen;
+    byId("outfit-hint").hidden = this.isHelpOpen;
 
     const earned = loadEarned(level.id);
     byId("goal-list").replaceChildren(
@@ -297,11 +299,14 @@ export class Hud {
     });
 
     document.addEventListener("keydown", (event) => {
-      if (runState.phase !== "ready" || event.repeat || countStars() === 0) {
+      if (runState.phase !== "ready" || event.repeat) {
         return;
       }
       if (event.key === "h" || event.key === "H") {
-        toggle();
+        // New players see how to play anyway
+        if (countStars() > 0) {
+          toggle();
+        }
       } else if (event.key === "ArrowDown" && !this.isHelpOpen) {
         event.preventDefault();
         const unlocked = OUTFITS.filter(({ starsNeeded }) =>

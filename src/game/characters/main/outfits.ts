@@ -12,7 +12,7 @@ export interface Headwear {
 export interface Outfit {
   id: string;
   name: string;
-  // Stars over all runs together that unlock it
+  // Stars over all runs together that unlock it; 0 is free for everyone
   starsNeeded: number;
   shirt: string;
   shirtLight: string;
@@ -41,7 +41,7 @@ export const OUTFITS: Outfit[] = [
   {
     id: "santa",
     name: "Santa hat",
-    starsNeeded: 1,
+    starsNeeded: 0,
     shirt: "#c92a2a",
     shirtLight: "#e8504f",
     shirtShade: "#8f1d1d",
@@ -66,7 +66,7 @@ export const OUTFITS: Outfit[] = [
   {
     id: "retro",
     name: "Headband",
-    starsNeeded: 3,
+    starsNeeded: 0,
     shirt: "#ffd43b",
     shirtLight: "#ffe98a",
     shirtShade: "#d9a406",
@@ -84,7 +84,7 @@ export const OUTFITS: Outfit[] = [
   {
     id: "night",
     name: "Night run",
-    starsNeeded: 5,
+    starsNeeded: 0,
     shirt: "#343a40",
     shirtLight: "#c0eb75",
     shirtShade: "#212529",
@@ -102,7 +102,7 @@ export const OUTFITS: Outfit[] = [
   {
     id: "orange",
     name: "Oranje",
-    starsNeeded: 7,
+    starsNeeded: 4,
     shirt: "#f76707",
     shirtLight: "#ff922b",
     shirtShade: "#bf4b00",
@@ -127,7 +127,7 @@ export const OUTFITS: Outfit[] = [
   {
     id: "gold",
     name: "Champion",
-    starsNeeded: 9,
+    starsNeeded: 6,
     shirt: "#f1f3f5",
     shirtLight: "#ffd43b",
     shirtShade: "#ced4da",
